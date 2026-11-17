@@ -10,9 +10,9 @@ The core focus is on understanding and implementing:
 
 - Document representation and preprocessing
 - Vocabulary and inverted index construction
-- Boolean retrieval
-- TF-IDF and cosine similarity
-- BM25 ranking
+- TF-IDF and cosine similarity (baseline ranking)
+- BM25 ranking (primary candidate)
+- Comparison of TF-IDF and BM25
 - Khmer–English bilingual query expansion
 - Information Retrieval evaluation
 
@@ -24,10 +24,11 @@ The final application will be a simple website that allows users to search, view
 2. Build an automated pipeline for fetching, cleaning, preprocessing, and storing data.
 3. Implement Khmer and English text preprocessing.
 4. Construct a vocabulary and inverted index for efficient retrieval.
-5. Implement Boolean retrieval, TF-IDF, cosine similarity, and BM25.
-6. Support cross-language retrieval through dictionary-based Khmer–English query expansion.
-7. Evaluate and compare retrieval algorithms and query expansion effectiveness.
-8. Develop a simple search website for viewing and downloading educational books.
+5. Implement TF-IDF with cosine similarity and BM25 ranking.
+6. Compare TF-IDF and BM25 using the same document collection and evaluation dataset.
+7. Support cross-language retrieval through dictionary-based Khmer–English query expansion.
+8. Evaluate retrieval effectiveness and the impact of query expansion.
+9. Develop a simple search website for viewing and downloading educational books.
 
 ## 3. Data Source and Document Collection
 
@@ -356,9 +357,10 @@ The inverted index maps each term to the documents containing it, along with inf
 
 - Term ID
 - Document ID
-- Term frequency
+- Term frequency (TF)
 - Field information
-- Document frequency
+- Document frequency (DF)
+- Document length statistics (per field and per document)
 
 Example:
 
@@ -379,31 +381,17 @@ grade
 
 This structure enables efficient document lookup and ranking.
 
-### 6.3 Boolean Retrieval
+### 6.3 TF-IDF and Cosine Similarity
 
-Implement Boolean retrieval to support:
-
-- AND
-- OR
-- NOT
-
-Example:
-
-```text
-mathematics AND grade
-```
-
-This retrieves documents containing both terms.
-
-### 6.4 TF-IDF and Cosine Similarity
-
-Implement TF-IDF to calculate the importance of terms in documents.
+Implement TF-IDF as the baseline ranking algorithm to calculate the importance of terms in documents.
 
 Use cosine similarity to compare query vectors with document vectors and rank retrieved documents.
 
-### 6.5 BM25
+TF-IDF serves as the reference point against which BM25 is compared.
 
-Implement BM25 as another ranked retrieval algorithm.
+### 6.4 BM25
+
+Implement BM25 as the primary candidate ranking algorithm.
 
 BM25 considers:
 
@@ -412,9 +400,11 @@ BM25 considers:
 - Document length normalization
 - Parameters such as `k1` and `b`
 
-The system will also investigate field-based weighting so that matches in titles and categories can contribute more to the final relevance score.
+**Document length from metadata:** BM25 document length will be calculated from the processed searchable metadata fields (title, author, category, tags, taxonomies, and so on), not from the original PDF content. Because the system indexes metadata rather than full book text, documents are expected to be relatively short, and the impact of length normalization will be examined during evaluation.
 
-### 6.6 Khmer–English Bilingual Query Expansion
+Individual searchable fields will be preserved so that field-aware ranking can give more importance to matches in the title and category. The system will experiment with `k1` and `b` values and with field weighting to determine their effect on relevance.
+
+### 6.5 Khmer–English Bilingual Query Expansion
 
 The system will support cross-language retrieval through **dictionary-based bilingual query expansion**.
 
@@ -505,7 +495,7 @@ Grade 12 Mathematics
 
 **E. Ranking Integration**
 
-Expanded terms will be passed into the existing retrieval and ranking algorithms.
+Expanded terms will be passed into both ranking algorithms, TF-IDF with cosine similarity and BM25, so their effect can be compared consistently.
 
 Original query terms should generally receive the strongest contribution, while bilingual equivalents and normalized variants provide additional matching opportunities.
 
@@ -527,7 +517,7 @@ It will not use:
 - Neural semantic search
 - Large language models for query interpretation
 
-### 6.7 Query Processing and Retrieval Workflow
+### 6.6 Query Processing and Retrieval Workflow
 
 The complete search process will follow this workflow:
 
@@ -545,6 +535,8 @@ flowchart TD
     J --> K["Retrieve Book Information"]
     K --> L["Display Results"]
 ```
+
+Candidate documents are retrieved from the inverted index and then ranked using either TF-IDF or BM25 during experimentation. The ranking algorithm used for an experiment is selectable at the engine level, but the final website will expose a single default ranking algorithm chosen from the evaluation results.
 
 The original query and expanded terms should remain available for debugging and evaluating the effect of query expansion.
 
@@ -598,9 +590,12 @@ flowchart TD
 - Query preprocessing
 - Khmer–English query expansion
 - Inverted index lookup
-- Boolean retrieval
+- Candidate retrieval
 - TF-IDF and cosine similarity
 - BM25 ranking
+- A ranking selector used for experiments
+
+Both TF-IDF and BM25 operate on the same inverted index and document collection and are treated as experimental alternatives rather than simultaneous production ranking methods. After evaluation, one algorithm is selected as the default for the final application.
 
 **Database and Index**
 
@@ -608,6 +603,18 @@ flowchart TD
 - The inverted index stores term-to-document mappings and retrieval statistics.
 
 The IR engine should be implemented independently of the web framework so that it can be tested without running the website.
+
+### 7.3 Development and Production Strategy
+
+During development, both algorithms will be implemented:
+
+- TF-IDF with cosine similarity
+- BM25
+- Both using the same inverted index, document collection, and evaluation dataset
+
+For the final application, one default ranking algorithm will be selected based on the evaluation results. BM25 is the preferred candidate, but it must be justified by testing.
+
+The final website does not need an algorithm selector. The comparison belongs in the experiments and report, not necessarily in the user interface.
 
 ## 8. Technology Stack
 
@@ -636,9 +643,9 @@ The project will implement its core retrieval logic rather than relying on Elast
 - Automated data fetching, cleaning, and preprocessing.
 - Khmer and English text processing.
 - Vocabulary and inverted index construction.
-- Boolean retrieval.
-- TF-IDF with cosine similarity.
-- BM25 ranking.
+- TF-IDF with cosine similarity as the baseline ranking algorithm.
+- BM25 as the primary candidate ranking algorithm.
+- Comparison of TF-IDF and BM25 on the same dataset.
 - Field-based ranking.
 - Dictionary-based Khmer–English query expansion.
 - Subject and grade normalization.

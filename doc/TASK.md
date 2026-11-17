@@ -1,232 +1,374 @@
-# Sala Digital Book Search Engine
+# Team Responsibilities and Task Assignment
 
-## Information Retrieval Course Project
+## Khmer Educational Book Information Retrieval System
 
-### 1. Project Overview
+## 1. Team Overview
 
-The Sala Digital Book Search Engine is an Information Retrieval (IR) project that aims to develop a searchable collection of educational books from the Ministry of Education, Youth and Sport's Sala Digital platform.
+The project is divided into five main responsibilities. Each member owns a major component of the system, with specific tasks and deliverables.
 
-The project will collect book metadata through Sala Digital's GraphQL API, clean and transform the collected data, preprocess searchable text, and build an Information Retrieval index. Users will be able to search for books using keywords and retrieve relevant results based on different retrieval and ranking methods.
+| No. | Assigned Member    | Main Responsibility              | Primary Focus                                                                             |
+| --- | ------------------ | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| 1   | Song Kimleangchhay | Data Collection & Cleaning       | Fetching, cleaning, transforming, and storing book metadata                               |
+| 2   | Srey Sitharath     | NLP Preprocessing & Indexing     | Khmer and English preprocessing, vocabulary, inverted index, and term/document statistics |
+| 3   | Ty Punleu          | Ranking Algorithms & Retrieval   | TF-IDF, cosine similarity, BM25, field-aware scoring, and comparative experiments         |
+| 4   | Sam Sotheara       | IR Evaluation & Search Analysis  | Evaluation queries, relevance judgments, metrics, and TF-IDF/BM25 comparison              |
+| 5   | Phon Seaklang      | Search Application & Integration | Simple website, backend integration, search interface, and book access                    |
 
-The system will provide a simple website where users can search for books, view book information, and access the original PDF files for viewing or downloading.
+Each member is responsible for implementing and documenting their assigned component. However, the project is a shared learning exercise, so all members are expected to understand how the complete Information Retrieval system works.
 
-The primary focus of this project is to understand and implement the fundamental concepts of Information Retrieval, including document representation, text preprocessing, indexing, retrieval, ranking, and evaluation. The website will serve as an interface for demonstrating the implemented IR system rather than being the main development focus.
+---
 
-### 2. Project Objectives
+## 2. Individual Responsibilities and Tasks
 
-The project aims to:
+### 1. Song Kimleangchhay — Data Collection & Cleaning
 
-1. Collect educational book metadata from Sala Digital through its GraphQL API.
-2. Develop a reusable data pipeline for fetching, cleaning, preprocessing, and storing book data.
-3. Apply Khmer and English text preprocessing techniques to prepare searchable document representations.
-4. Build a custom inverted index for efficient document retrieval.
-5. Implement Boolean retrieval using AND, OR, and NOT operators.
-6. Implement and compare ranking methods, including TF-IDF with cosine similarity and BM25.
-7. Evaluate retrieval effectiveness using standard IR evaluation metrics.
-8. Develop a simple website that allows users to search, view, and download books.
+**Main responsibility:** Build the data collection and preparation pipeline that retrieves book metadata from Sala Digital and prepares reliable records for the Information Retrieval system.
 
-### 3. Data Source and Document Collection
+#### Subtasks
 
-**Primary data source:** Sala Digital
+**1.1. Data Collection**
 
-Website: https://sala.moeys.gov.kh/
+- Explore and understand the Sala Digital GraphQL API.
+- Implement data fetching using the `getAllBooks` operation.
+- Handle pagination to retrieve all available book records.
+- Handle API errors, timeouts, and incomplete responses.
+- Preserve the original API responses as raw data.
+- Ensure the collection process can be repeated.
 
-Data will be collected through the platform's GraphQL API, using the `getAllBooks` query to retrieve book information.
+**1.2. Data Cleaning**
 
-Each book contains metadata such as:
+- Remove duplicate book records using the book ID.
+- Handle missing and null values.
+- Validate required fields such as book ID and title.
+- Validate PDF and thumbnail URLs where appropriate.
+- Identify invalid or incomplete records.
+- Standardize inconsistent metadata formats.
+- Preserve valid records when individual records fail validation.
 
-- Book ID and title
-- Author and prepared-by information
-- Publisher and publication year
-- Category and subcategories
-- Tags and taxonomies
-- Language and education level
-- Grade and subject
-- Views and downloads
-- Thumbnail and PDF file URLs
-- Creation and update timestamps
+**1.3. Data Transformation**
 
-The project will initially focus on metadata-based retrieval. The actual PDF content will not be indexed in the initial implementation. PDF files will be accessed through their original source URLs.
+- Convert API responses into a consistent document structure.
+- Extract searchable fields:
+  - Title
+  - Author
+  - Prepared by
+  - Category
+  - Subcategories
+  - Tags
+  - Taxonomies
+  - Organization
+- Extract structured metadata:
+  - Language
+  - Publication year
+  - Number of pages
+  - File size
+  - Views and downloads
+  - PDF URL
+  - Thumbnail URL
+  - Creation and update timestamps
+- Keep searchable text fields distinguishable for field-based retrieval.
 
-### 4. Document Representation
+**1.4. Database Storage**
 
-Each book will be represented as a structured document containing searchable text and metadata.
+- Design the initial book metadata table in SQLite.
+- Store cleaned and transformed records.
+- Use the original book ID as the unique identifier.
+- Support inserting new records and updating modified records.
+- Avoid deleting previously valid data when a collection run fails.
 
-**4.1 Searchable fields**
+**1.5. Pipeline Automation**
 
-The following fields will contribute to the document's searchable text:
+- Organize the pipeline into reusable modules.
+- Implement a main pipeline entry point:
 
-| Field         | Description                                     |
-| ------------- | ----------------------------------------------- |
-| Title         | Book title                                      |
-| Author        | Book author                                     |
-| Prepared By   | Book preparation organization or contributor    |
-| Tags          | Keywords associated with the book               |
-| Category      | Main book category                              |
-| Subcategories | More specific topics                            |
-| Taxonomies    | Grade, education level, and subject information |
-| Organization  | Publishing or contributing organization         |
+```bash
+python -m pipeline.run
+```
 
-The system will preserve individual fields rather than combining the original database records into one unstructured text field. This allows the IR engine to apply different weights to different fields during ranking.
+- Support incremental updates where possible.
+- Track new, updated, unchanged, and invalid records.
+- Generate a pipeline execution report.
 
-**4.2 Structured metadata**
+#### Deliverables
 
-Other information will be stored separately for filtering, display, and document management:
+1. GraphQL data collection module.
+2. Raw collected dataset.
+3. Data cleaning and transformation modules.
+4. SQLite book metadata storage.
+5. Automated pipeline entry point.
+6. Data quality and pipeline execution report.
+7. Documentation explaining the source, fields, cleaning rules, and pipeline process.
 
-- Unique document ID
-- Language
-- Publication year
-- Grade and education level
-- Subject and category
-- View and download counts
-- PDF URL and thumbnail URL
-- Download availability
-- Creation and update timestamps
+**Expected handover:** A reliable and structured book dataset in SQLite, ready for NLP preprocessing and indexing.
 
-The database will preserve the original metadata where possible, including optional fields with missing values.
+---
 
-### 5. Data Pipeline
+### 2. Srey Sitharath — NLP Preprocessing & Indexing
 
-The project will implement a reusable pipeline that can be executed through a single command.
+**Main responsibility:** Prepare Khmer and English text for retrieval and implement the vocabulary and inverted index that form the foundation of the Information Retrieval engine.
+
+#### Subtasks
+
+**2.1. Khmer and English Text Preprocessing**
+
+- Understand the searchable fields provided by the data collection component.
+- Implement Khmer Unicode normalization.
+- Handle Khmer whitespace and punctuation variations.
+- Implement Khmer word segmentation.
+- Implement English lowercasing and tokenization.
+- Handle English punctuation.
+- Apply appropriate stopword removal.
+- Explore optional English stemming or lemmatization.
+- Ensure preprocessing is consistent for both documents and queries.
+
+**2.2. Vocabulary Construction**
+
+- Extract unique terms from processed documents.
+- Assign a unique integer term ID to each vocabulary term.
+- Calculate term frequency and document frequency.
+- Track vocabulary statistics.
+- Handle duplicate terms and empty documents appropriately.
+
+**2.3. Inverted Index Construction**
+
+- Implement an inverted index mapping terms to document IDs.
+- Store term frequency for each document.
+- Store document frequency and document-length statistics, including per-field lengths.
+- Preserve field information so ranking algorithms can distinguish title, category, tags, and other fields.
+- Support efficient lookup of documents containing a term.
+- Store the index persistently or provide a reliable way to load it from storage.
 
 Example:
 
-`python -m pipeline.run`
+```text
+mathematics
+    -> Document 101
+    -> Document 205
+    -> Document 310
 
-The pipeline will perform the following operations:
+science
+    -> Document 150
+    -> Document 220
+```
 
-**Step 1: Data Collection**
+**2.4. Index Integration**
 
-- Connect to Sala Digital's GraphQL API.
-- Fetch available book records.
-- Save raw API responses for recovery and reproducibility.
+- Coordinate with Song to receive processed book records.
+- Coordinate with Ty to provide the index interface and statistics required for ranking.
+- Make sure the index can be rebuilt when the underlying dataset changes.
+- Provide clear methods for other modules to access the index.
 
-**Step 2: Data Cleaning and Validation**
+#### Deliverables
 
-- Validate required fields and data types.
-- Identify and remove duplicate records.
-- Handle missing or invalid metadata.
-- Validate PDF and thumbnail URLs where possible.
-- Identify new, updated, unchanged, and invalid records.
+1. Khmer and English preprocessing module.
+2. Tokenization and normalization implementation.
+3. Vocabulary construction module.
+4. Inverted index implementation.
+5. Term frequency, document frequency, and document-length statistics.
+6. Tests and documentation for preprocessing and indexing.
 
-**Step 3: Text Extraction and Transformation**
+**Expected handover:** A working inverted index and preprocessing interface that the ranking algorithms can use directly.
 
-- Extract searchable text from the selected metadata fields.
-- Preserve the original structured metadata.
-- Prepare documents for NLP preprocessing.
+---
 
-**Step 4: NLP Preprocessing**
+### 3. Ty Punleu — Ranking Algorithms & Retrieval
 
-- Normalize Khmer Unicode text.
-- Apply Khmer and English tokenization.
-- Remove appropriate stopwords.
-- Prepare clean tokens for indexing.
+**Main responsibility:** Implement the two ranked retrieval algorithms under investigation — TF-IDF with cosine similarity as the baseline and BM25 as the primary candidate — and integrate them with the inverted index and query processing workflow. Both algorithms operate on the same index and document collection so they can be compared directly.
 
-**Step 5: Database Storage**
+#### Subtasks
 
-- Store book metadata in SQLite.
-- Insert new records.
-- Update existing records when their source data changes.
-- Avoid duplicating records across pipeline executions.
+**3.1. Query Processing Integration**
 
-**Step 6: Index Construction**
+- Receive the original user query.
+- Apply the same text preprocessing rules used during indexing.
+- Coordinate with Srey to use the correct tokenizer and normalization methods.
+- Integrate the bilingual query expansion module.
+- Preserve the original query and expanded terms for analysis.
+- Prepare processed query terms for retrieval.
 
-- Build or update the vocabulary.
-- Generate the inverted index.
-- Calculate term frequencies and document frequencies.
-- Prepare document statistics required for ranking.
+**3.2. TF-IDF Implementation (Baseline)**
 
-**Step 7: Pipeline Reporting**
+- Implement term frequency calculation.
+- Implement inverse document frequency calculation.
+- Calculate TF-IDF document vectors.
+- Calculate query vectors.
+- Handle document length and term statistics.
+- Support field-based weighting where appropriate.
+- Treat TF-IDF with cosine similarity as the baseline for comparison with BM25.
 
-Generate a report containing:
+**3.3. Cosine Similarity**
 
-- Total records fetched
-- New records inserted
-- Existing records updated
-- Unchanged records
-- Invalid or skipped records
-- Number of documents processed and indexed
-- Pipeline execution status and errors
+- Implement cosine similarity between query and document vectors.
+- Calculate similarity scores for candidate documents.
+- Sort documents by their relevance scores.
+- Return the top-ranked document IDs and scores.
 
-The pipeline should be safe to execute repeatedly. It should support future daily or weekly scheduling without requiring manual data processing.
+**3.4. BM25 Implementation (Primary Candidate)**
 
-### 6. Information Retrieval Components
+- Implement BM25 scoring.
+- Calculate document frequency and inverse document frequency.
+- Calculate document length from the processed searchable metadata fields, not from the original PDF content.
+- Calculate average document length.
+- Apply document length normalization, noting that indexed documents are short metadata records.
+- Support BM25 parameters such as `k1` and `b`.
+- Experiment with `k1` and `b` values and examine the effect of length normalization on short metadata documents.
+- Apply field-aware scoring so that title and category matches contribute more strongly.
+- Integrate bilingual query expansion with BM25.
+- Compare BM25 results with TF-IDF using the same queries and evaluation dataset.
 
-The project will implement the following IR components.
+**3.5. Field-Based Ranking**
 
-**6.1 Text Preprocessing**
+Explore assigning different weights to searchable fields.
 
-Prepare book metadata for retrieval by applying text normalization, tokenization, and stopword removal.
+For example:
 
-Both Khmer and English text will be considered because the source contains multilingual metadata.
+- Title: High weight
+- Category and subcategories: High weight
+- Tags: Medium weight
+- Author and prepared by: Medium weight
+- Organization: Lower weight
 
-**6.2 Document Indexing**
+The weights should be configurable and evaluated rather than selected arbitrarily.
 
-Build a custom inverted index that maps terms to the documents containing them.
+**3.6. Bilingual Query Expansion Integration**
 
-The index will store information such as:
+Work with the bilingual dictionary and query normalization rules to support cross-language retrieval.
 
-- Term ID and vocabulary mapping
-- Document IDs associated with each term
-- Term frequency (TF)
-- Document frequency (DF)
-- Document length
-- Other statistics required for ranking
+For example:
 
-**6.3 Boolean Retrieval**
+```text
+Original query:
+គណិតវិទ្យាទី១២
 
-Implement Boolean query processing with:
+Expanded concepts:
+Subject:
+    គណិតវិទ្យា
+    mathematics
+    math
 
-- AND: retrieve documents containing all specified terms.
-- OR: retrieve documents containing at least one specified term.
-- NOT: exclude documents containing specified terms.
+Grade:
+    ទី១២
+    ថ្នាក់ទី១២
+    Grade 12
+```
 
-**6.4 Ranked Retrieval**
+- Integrate expanded terms into the retrieval process.
+- Avoid treating every expanded term as equally important.
+- Prevent excessive expansion that could introduce irrelevant results.
+- Allow the system to run with and without query expansion for comparison.
+- Ensure query expansion works with both TF-IDF and BM25 where appropriate.
 
-Implement and compare two ranking approaches:
+**3.7. Retrieval Integration**
 
-- **TF-IDF and Cosine Similarity:** Represent queries and documents using term weights and rank documents based on cosine similarity.
-- **BM25:** Rank documents using term frequency, inverse document frequency, and document-length normalization.
+- Coordinate with Srey to access the inverted index.
+- Coordinate with Phon to expose a clean search interface to the backend.
+- Return ranked document IDs and relevance scores.
+- Ensure the final results preserve ranking order.
+- Support metadata filters without losing relevant candidates.
 
-The system may apply field weighting so that matches in titles and other important fields contribute more strongly to document relevance.
+#### Deliverables
 
-**6.5 Search and Filtering**
+1. TF-IDF (baseline) and cosine similarity implementations.
+2. BM25 (primary candidate) implementation with metadata-based document length.
+3. Field-aware ranking support.
+4. Query processing and bilingual expansion integration for both algorithms.
+5. Search and ranking interface returning ranked document IDs and relevance scores.
+6. TF-IDF versus BM25 comparison experiments using the same evaluation dataset.
+7. Tests and documentation explaining ranking calculations.
 
-Users should be able to search using keywords and optionally filter results by available metadata, such as:
+**Expected handover:** A reusable IR retrieval engine that accepts queries and returns ranked book document IDs and relevance scores.
 
-- Grade or education level
-- Subject or category
-- Language
-- Publication year
+---
 
-The system should return ranked book results with relevant metadata and source links.
+### 4. Sam Sotheara — IR Evaluation & Search Analysis
 
-### 7. Evaluation
+**Main responsibility:** Design the evaluation methodology, prepare the search query dataset, coordinate human relevance judgments, calculate IR metrics, and analyze the effectiveness of different retrieval approaches.
 
-The project will evaluate retrieval performance using a collection of representative search queries.
+This role is important because the project should demonstrate not only that the system works, but also how well it retrieves relevant educational books.
 
-**7.1 Evaluation Dataset**
+#### Subtasks
 
-- Prepare approximately 50 representative search queries.
-- Include Khmer and English queries where appropriate.
-- Retrieve candidate documents using the implemented retrieval methods.
-- Assign relevance judgments to retrieved documents.
+**4.1. Evaluation Query Dataset**
 
-**7.2 Relevance Judgment**
+Prepare approximately 50 representative search queries.
 
-Use a three-level relevance scale:
+The dataset should cover different languages, search patterns, and educational topics.
 
-| Score | Meaning            |
-| ----- | ------------------ |
-| 0     | Not relevant       |
-| 1     | Partially relevant |
-| 2     | Highly relevant    |
+The query set should include:
 
-More than one team member should participate in relevance judgment to reduce individual bias.
+- Khmer-only queries.
+- English-only queries.
+- Cross-language queries.
+- Subject-based queries.
+- Grade-based queries.
+- Combined subject and grade queries.
+- Short and multi-term queries.
+- Queries with common spelling, spacing, or numeral variations.
 
-**7.3 Evaluation Metrics**
+**4.2. Human Relevance Judgments**
 
-The project will use:
+Coordinate the creation of relevance judgments for the evaluation dataset.
+
+For each query, collect a set of candidate documents and assign relevance labels.
+
+Use the following scale:
+
+| Label | Meaning            | Description                                                                     |
+| ----- | ------------------ | ------------------------------------------------------------------------------- |
+| 0     | Not Relevant       | The book does not match the query's intended subject, grade, or topic           |
+| 1     | Partially Relevant | The book is related to the query but does not fully satisfy the intended search |
+| 2     | Highly Relevant    | The book clearly matches the intended subject, grade, or topic                  |
+
+Judgments should consider the book's title, category, subcategories, tags, and other available metadata.
+
+**4.3. Evaluation Dataset Coverage Criteria**
+
+The evaluation dataset should represent the types of queries the system claims to support.
+
+Recommended coverage:
+
+| Query Category                  | Suggested Number | Example                |
+| ------------------------------- | ---------------: | ---------------------- |
+| Khmer-only                      |               10 | គណិតវិទ្យា             |
+| English-only                    |               10 | Mathematics            |
+| Khmer-to-English cross-language |               10 | គណិតវិទ្យាទី១២         |
+| English-to-Khmer cross-language |                5 | Grade 12 Physics       |
+| Subject and grade combinations  |               10 | វិទ្យាសាស្ត្រថ្នាក់ទី៩ |
+| Variations and edge cases       |                5 | គណិតវិទ្យា 12          |
+
+These are suggested proportions for an initial 50-query dataset. The categories can overlap, but the final dataset should contain enough examples to evaluate each important capability.
+
+The dataset should also cover:
+
+- Different subjects such as Mathematics, Science, Physics, Chemistry, and Biology.
+- Different education levels and grades available in the corpus.
+- Khmer and English metadata.
+- Queries with both subject and grade constraints.
+- Queries where the subject or grade appears in different metadata fields.
+- Queries with inconsistent spacing or Khmer/Arabic numeral variations.
+- Queries that should return few or no relevant results.
+
+Do not create queries that the collected dataset cannot reasonably support. First inspect the available metadata and then prepare realistic queries.
+
+**4.4. Relevance Judgment Process**
+
+For every query:
+
+1. Record the original query and its intended meaning.
+2. Identify the expected subject, grade, or topic when applicable.
+3. Collect candidate books from the corpus.
+4. Review each candidate's available metadata.
+5. Assign a relevance score of 0, 1, or 2.
+6. Record the reason for the judgment when necessary.
+7. Resolve unclear or inconsistent judgments through discussion.
+
+Use a consistent evaluation dataset so that all retrieval algorithms are compared against the same judgments.
+
+**Important team collaboration note:** Sam is the primary owner responsible for designing the evaluation dataset, organizing human relevance judgments, maintaining the judgment records, and ensuring consistency. However, human judgment is not a task that should be completed by Sam alone. Sam should divide the query and document judgment workload among all five members. Each member should help review and judge relevant search results, while Sam coordinates the process and consolidates the final dataset.
+
+**4.5. Evaluation Metrics**
+
+Implement and calculate:
 
 - Precision@K
 - Recall@K
@@ -234,91 +376,262 @@ The project will use:
 - Mean Average Precision (MAP)
 - Normalized Discounted Cumulative Gain (NDCG)
 
-**7.4 Comparative Analysis**
+Use the relevance labels consistently. For metrics that require binary relevance, define and document the threshold used, such as treating label 2 as relevant or treating labels 1 and 2 as relevant.
 
-Compare Boolean retrieval, TF-IDF with cosine similarity, and BM25.
+For graded ranking evaluation, use the 0–2 relevance scale with an appropriate gain function for NDCG.
 
-Analyze their differences in retrieval effectiveness, ranking quality, and limitations, particularly for multilingual and Khmer search queries.
+**4.6. Algorithm Comparison**
 
-### 8. System Architecture
+Evaluate and compare TF-IDF with cosine similarity and BM25 using identical queries and relevance judgments on the same document collection.
 
-The system will use a lightweight architecture that separates data preparation, the IR engine, persistent storage, and the website.
+Analyze:
 
-**8.1 Data Pipeline Architecture**
+- Which algorithm retrieves more relevant books.
+- Which algorithm produces better rankings.
+- How ranking changes for different query types, separately for Khmer, English, and cross-language queries.
+- How field weighting affects results.
+- Whether BM25 length normalization makes a meaningful difference for short metadata documents.
+- Which algorithm performs better overall and why, and recommend the default algorithm for the final application.
 
-Sala Digital GraphQL API → Data Collection → Data Cleaning → Text Transformation → NLP Preprocessing → SQLite Database and IR Index.
+**4.7. Bilingual Query Expansion Evaluation**
 
-The pipeline operates independently of the website and can be executed whenever updated data is required.
+Compare two configurations using the same evaluation queries and relevance judgments.
 
-**8.2 Search Application Architecture**
+**Baseline:**
 
-User → Simple Web Interface → FastAPI Backend → IR Search Engine → Inverted Index → SQLite Metadata → Search Results.
+- Original query only.
+- No bilingual query expansion.
 
-The backend will coordinate search requests and retrieve corresponding book metadata. The IR engine will remain a separate Python module so that retrieval algorithms can be developed and tested independently of the web application.
+**Proposed approach:**
 
-**8.3 Main Components**
+- Query normalization.
+- Khmer–English dictionary expansion.
+- Subject and grade normalization.
 
-| Component         | Responsibility                                       |
-| ----------------- | ---------------------------------------------------- |
-| Data Pipeline     | Fetch, clean, transform, and update book records     |
-| NLP Module        | Normalize and tokenize searchable text               |
-| Indexing Module   | Build and manage the inverted index                  |
-| Retrieval Module  | Process Boolean queries and ranked retrieval         |
-| Ranking Module    | Calculate TF-IDF, cosine similarity, and BM25 scores |
-| Evaluation Module | Evaluate and compare retrieval effectiveness         |
-| Database          | Store structured book metadata                       |
-| Backend           | Expose search and book information through APIs      |
-| Frontend          | Provide a simple search and book browsing interface  |
+Compare their performance separately for Khmer, English, and cross-language queries, and run the comparison for both TF-IDF and BM25.
 
-### 9. Technology Stack
+The analysis should explain whether query expansion improves retrieval, has little effect, or introduces irrelevant results.
 
-| Component               | Technology                                         |
-| ----------------------- | -------------------------------------------------- |
-| Programming Language    | Python                                             |
-| Data Collection         | Python, GraphQL API                                |
-| NLP and Preprocessing   | Python, Khmer NLP tools                            |
-| Data Storage            | SQLite                                             |
-| Indexing                | Custom Python Inverted Index                       |
-| Retrieval Algorithms    | Boolean Retrieval, TF-IDF, Cosine Similarity, BM25 |
-| Backend                 | FastAPI                                            |
-| Frontend                | HTML, CSS, Bootstrap, Jinja2                       |
-| Evaluation and Analysis | Python, pandas                                     |
-| Version Control         | Git and GitHub                                     |
-| Scheduling              | Cron (optional)                                    |
+**4.8. Result Analysis and Reporting**
 
-The project will avoid unnecessary infrastructure and external search engines such as Elasticsearch. The core retrieval and ranking components will be implemented by the team to demonstrate understanding of IR concepts.
+- Prepare metric comparison tables.
+- Visualize relevant evaluation results where useful.
+- Identify successful and unsuccessful queries.
+- Analyze common retrieval errors.
+- Discuss limitations of the dataset and evaluation process.
+- Summarize findings and suggest improvements.
 
-### 10. Team Responsibilities
+#### Deliverables
 
-| Member             | Assigned Task                      | Main Responsibilities                                                                                                                                   |
-| ------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Song Kimleangchhay | Data Collection & Cleaning         | GraphQL data fetching, raw data management, data validation, duplicate removal, missing-value handling, incremental updates, and data quality reporting |
-| Srey Sitharath     | Khmer NLP Preprocessing & Indexing | Khmer text normalization, tokenization, stopword handling, vocabulary construction, inverted index, term statistics, and Boolean retrieval              |
-| Ty Punleu          | Ranking Algorithms & Retrieval     | TF-IDF, cosine similarity, BM25 implementation, ranking comparison, and query processing experiments                                                    |
-| Sam Sotheara       | IR Evaluation & Search Analysis    | Query dataset preparation, relevance judgments, Precision, Recall, F1, MAP, NDCG, and comparative result analysis                                       |
-| Phon Seaklang      | Search Application & Integration   | Simple search website, search interface, metadata filters, result display, view and download links, and integration with the IR engine                  |
+1. Evaluation query dataset.
+2. Query category and coverage documentation.
+3. Human relevance judgment dataset.
+4. Evaluation metric implementation.
+5. Algorithm comparison results.
+6. Bilingual query expansion comparison.
+7. Evaluation report with analysis and findings.
 
-### 11. Expected Deliverables
+**Expected handover:** A reproducible evaluation dataset and report that demonstrate the effectiveness and limitations of the implemented IR system.
 
-At the end of the project, the team expects to deliver:
+---
 
-1. A collected and cleaned Sala Digital book dataset.
-2. A reusable automated data pipeline.
-3. A structured SQLite database containing book metadata.
-4. A Khmer and English text preprocessing module.
-5. A custom vocabulary and inverted index.
-6. Boolean retrieval implementation.
-7. TF-IDF, cosine similarity, and BM25 ranking implementations.
-8. An evaluation dataset and comparative evaluation report.
-9. A simple functional website for searching, viewing, and downloading books.
-10. Project documentation, source code, and a final demonstration.
+### 5. Phon Seaklang — Search Application & Integration
 
-### 12. Project Scope and Limitations
+**Main responsibility:** Build a simple website that allows users to search educational books and access their metadata and original PDF files. Integrate the frontend with the backend and IR engine.
 
-The initial implementation focuses on searching book metadata rather than extracting and indexing the full content of PDF documents.
+The focus should be on usability and integration rather than developing a complex frontend application.
 
-Search effectiveness will therefore depend on the availability and quality of metadata provided by Sala Digital. Some books may have missing authors, subjects, tags, or other descriptive information.
+#### Subtasks
 
-The system will preserve original PDF links and will not host or redistribute book files independently.
+**5.1. Frontend Development**
 
-The project prioritizes implementing and evaluating fundamental Information Retrieval techniques rather than building a large-scale production application.
+Build a simple interface that includes:
+
+- Search input.
+- Search button.
+- Search results list.
+- Book title and thumbnail.
+- Author and publication information.
+- Category and subject information.
+- Relevant metadata.
+- PDF viewing and downloading links.
+
+**5.2. Search Result Presentation**
+
+- Display ranked results returned by the IR engine.
+- Preserve the relevance ranking order.
+- Display useful book information.
+- Show an appropriate message when no results are found.
+- Support pagination if necessary.
+
+**5.3. Search Filters**
+
+Implement simple metadata filters where useful:
+
+- Language
+- Subject or category
+- Publication year
+- Grade or education level, if available in the collected metadata
+
+Filters should work with the retrieval backend rather than independently searching the database.
+
+**5.4. Backend Integration**
+
+- Implement or integrate FastAPI endpoints.
+- Connect the search interface to the IR engine.
+- Send user queries to the backend.
+- Receive ranked document IDs and scores.
+- Retrieve corresponding book metadata from SQLite.
+- Return results in the correct ranking order.
+- Handle invalid queries and application errors.
+
+**5.5. Book Access**
+
+- Provide links to original PDF files.
+- Support opening or downloading PDFs when the source permits.
+- Display book details before accessing the PDF.
+- Handle missing or unavailable PDF links gracefully.
+
+**5.6. System Integration and Testing**
+
+- Coordinate with Song for database structure.
+- Coordinate with Srey for index interfaces.
+- Coordinate with Ty for the retrieval interface.
+- Coordinate with Sam for evaluation and query testing.
+- Test the complete search workflow.
+
+#### Deliverables
+
+1. Simple search website.
+2. Search and book detail interface.
+3. FastAPI integration.
+4. Search API endpoint.
+5. Metadata filtering.
+6. PDF viewing and downloading links.
+7. Integration and application testing.
+8. Basic setup and usage documentation.
+
+**Expected handover:** A functional website connected to the IR engine that allows users to search, view, and access educational books.
+
+---
+
+## 3. Shared Responsibilities for All Members
+
+Although each member has a primary responsibility, everyone should participate in the complete Information Retrieval process.
+
+The purpose of this project is to learn how an IR system works, not simply to complete five independent programming tasks.
+
+### 3.1. Understand the Complete IR Pipeline
+
+Every member should understand the overall workflow:
+
+```text
+Data Collection
+      |
+      v
+Data Cleaning
+      |
+      v
+Document Representation
+      |
+      v
+NLP Preprocessing
+      |
+      v
+Vocabulary and Inverted Index
+      |
+      v
+Query Processing
+      |
+      v
+Retrieval and Ranking
+      |
+      v
+Evaluation
+      |
+      v
+Search Application
+```
+
+Each member should be able to explain how their component connects to the previous and next stages.
+
+### 3.2. Shared Query Testing
+
+All members should participate in testing the system using different query types.
+
+Examples:
+
+```text
+Khmer:
+    គណិតវិទ្យា
+    វិទ្យាសាស្ត្រថ្នាក់ទី៩
+
+English:
+    Mathematics
+    Physics Grade 12
+
+Cross-language:
+    គណិតវិទ្យាទី១២
+    Grade 12 Chemistry
+```
+
+Members should identify:
+
+- Queries that retrieve the expected books.
+- Queries that return irrelevant results.
+- Queries that fail because of preprocessing.
+- Queries that fail because of missing dictionary terms.
+- Queries that produce unexpected ranking results.
+
+### 3.3. Shared Human Relevance Judgments
+
+All members should contribute to evaluating the relevance of retrieved books.
+
+Sam will organize the evaluation process, define the judgment criteria, distribute the workload, and consolidate the final results.
+
+Each member should:
+
+- Review assigned query-document pairs.
+- Judge relevance using the agreed 0–2 scale.
+- Record unclear cases for discussion.
+- Help resolve inconsistent judgments.
+- Participate in analyzing retrieval failures.
+
+### 3.4. Integration and Code Review
+
+Every member should:
+
+- Follow the agreed project structure and interfaces.
+- Commit code through Git and GitHub.
+- Review relevant changes from other members.
+- Test their component with the actual project data.
+- Report integration issues early.
+- Document important implementation decisions.
+
+### 3.5. Final Understanding and Presentation
+
+Every member should be able to explain:
+
+- What an IR system is.
+- How book metadata becomes searchable documents.
+- How preprocessing affects retrieval.
+- How an inverted index works.
+- How TF-IDF and BM25 calculate relevance and how they differ.
+- How bilingual query expansion works.
+- How the system is evaluated.
+- What limitations remain in the final implementation.
+
+No member should only understand their assigned module. Everyone should understand the complete system at a conceptual level.
+
+---
+
+## 4. Final Working Principles
+
+1. **Ownership:** Each member is responsible for completing and documenting their assigned component.
+2. **Collaboration:** Members should coordinate when their components depend on one another.
+3. **Shared Learning:** Everyone should understand the fundamental IR concepts, not just their own implementation.
+4. **Simple Application:** Avoid spending excessive time on frontend design or unnecessary backend complexity. The main focus is the IR process.
+5. **Reproducibility:** Data processing, indexing, retrieval, and evaluation should be repeatable.
+6. **Evidence-Based Evaluation:** Search quality should be demonstrated using query datasets, human relevance judgments, and evaluation metrics rather than relying on a few successful examples.
+7. **Integration:** All components should work together as one complete Information Retrieval system.
+8. **Development vs Production:** Implement both TF-IDF and BM25 during development and compare them with the same evaluation dataset. For the final application, select one default ranking algorithm based on the evaluation results. BM25 is the preferred candidate, but the choice must be justified by testing. The final website does not need an algorithm selector.

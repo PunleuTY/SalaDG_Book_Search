@@ -1,441 +1,324 @@
-# Individual Responsibilities & Subtasks
+# Sala Digital Book Search Engine
 
-| #   | Task / Responsibility           | Assignee           |
-| --- | ------------------------------- | ------------------ |
-| 1   | Data Collection & Cleaning      | Song Kimleangchhay |
-| 2   | NLP Preprocessing & Indexing    | Srey Sitharath     |
-| 3   | Ranking Algorithms & Evaluation | Ty Punleu          |
-| 4   | Backend Engineering & Database  | Sam Sotheara       |
-| 5   | Frontend Development            | Phon Seaklang      |
+## Information Retrieval Course Project
 
-## Person 1 - Data Collection & Cleaning
+### 1. Project Overview
 
-**Owner:** Song Kimleangchhay
+The Sala Digital Book Search Engine is an Information Retrieval (IR) project that aims to develop a searchable collection of educational books from the Ministry of Education, Youth and Sport's Sala Digital platform.
 
-**Objective:** Collect approximately 6,000 books from Sala Digital and prepare a reliable, clean dataset for the search engine.
+The project will collect book metadata through Sala Digital's GraphQL API, clean and transform the collected data, preprocess searchable text, and build an Information Retrieval index. Users will be able to search for books using keywords and retrieve relevant results based on different retrieval and ranking methods.
 
-### Tasks
+The system will provide a simple website where users can search for books, view book information, and access the original PDF files for viewing or downloading.
 
-**A. Data Collection**
+The primary focus of this project is to understand and implement the fundamental concepts of Information Retrieval, including document representation, text preprocessing, indexing, retrieval, ranking, and evaluation. The website will serve as an interface for demonstrating the implemented IR system rather than being the main development focus.
 
-- Investigate the Sala Digital GraphQL API.
-- Implement book metadata extraction using the `getAllBooks` operation.
-- Fetch all available book records.
-- Collect relevant metadata:
-  - Book ID
-  - Title
-  - Grade / Education level
-  - Category / Subject
-  - View count
-  - Download count
-  - Source URL
-  - Download URL
-- Implement pagination or batch handling if necessary.
-- Handle request failures and retry unsuccessful requests.
-- Save raw records before performing cleaning.
+### 2. Project Objectives
 
-**B. Data Cleaning & Validation**
+The project aims to:
 
+1. Collect educational book metadata from Sala Digital through its GraphQL API.
+2. Develop a reusable data pipeline for fetching, cleaning, preprocessing, and storing book data.
+3. Apply Khmer and English text preprocessing techniques to prepare searchable document representations.
+4. Build a custom inverted index for efficient document retrieval.
+5. Implement Boolean retrieval using AND, OR, and NOT operators.
+6. Implement and compare ranking methods, including TF-IDF with cosine similarity and BM25.
+7. Evaluate retrieval effectiveness using standard IR evaluation metrics.
+8. Develop a simple website that allows users to search, view, and download books.
+
+### 3. Data Source and Document Collection
+
+**Primary data source:** Sala Digital
+
+Website: https://sala.moeys.gov.kh/
+
+Data will be collected through the platform's GraphQL API, using the `getAllBooks` query to retrieve book information.
+
+Each book contains metadata such as:
+
+- Book ID and title
+- Author and prepared-by information
+- Publisher and publication year
+- Category and subcategories
+- Tags and taxonomies
+- Language and education level
+- Grade and subject
+- Views and downloads
+- Thumbnail and PDF file URLs
+- Creation and update timestamps
+
+The project will initially focus on metadata-based retrieval. The actual PDF content will not be indexed in the initial implementation. PDF files will be accessed through their original source URLs.
+
+### 4. Document Representation
+
+Each book will be represented as a structured document containing searchable text and metadata.
+
+**4.1 Searchable fields**
+
+The following fields will contribute to the document's searchable text:
+
+| Field         | Description                                     |
+| ------------- | ----------------------------------------------- |
+| Title         | Book title                                      |
+| Author        | Book author                                     |
+| Prepared By   | Book preparation organization or contributor    |
+| Tags          | Keywords associated with the book               |
+| Category      | Main book category                              |
+| Subcategories | More specific topics                            |
+| Taxonomies    | Grade, education level, and subject information |
+| Organization  | Publishing or contributing organization         |
+
+The system will preserve individual fields rather than combining the original database records into one unstructured text field. This allows the IR engine to apply different weights to different fields during ranking.
+
+**4.2 Structured metadata**
+
+Other information will be stored separately for filtering, display, and document management:
+
+- Unique document ID
+- Language
+- Publication year
+- Grade and education level
+- Subject and category
+- View and download counts
+- PDF URL and thumbnail URL
+- Download availability
+- Creation and update timestamps
+
+The database will preserve the original metadata where possible, including optional fields with missing values.
+
+### 5. Data Pipeline
+
+The project will implement a reusable pipeline that can be executed through a single command.
+
+Example:
+
+`python -m pipeline.run`
+
+The pipeline will perform the following operations:
+
+**Step 1: Data Collection**
+
+- Connect to Sala Digital's GraphQL API.
+- Fetch available book records.
+- Save raw API responses for recovery and reproducibility.
+
+**Step 2: Data Cleaning and Validation**
+
+- Validate required fields and data types.
 - Identify and remove duplicate records.
-- Detect empty or invalid records.
-- Validate required metadata fields.
-- Identify missing grade and category information.
-- Check broken source and download links.
-- Investigate and implement broken-link recovery where possible.
-- Handle unavailable or inaccessible book links.
-- Validate recovered links.
-- Record unresolved issues instead of silently discarding records.
+- Handle missing or invalid metadata.
+- Validate PDF and thumbnail URLs where possible.
+- Identify new, updated, unchanged, and invalid records.
 
-**C. Dataset Preparation**
+**Step 3: Text Extraction and Transformation**
 
-- Export the cleaned dataset as JSON.
-- Ensure consistent field names and data types.
-- Provide a data quality report.
-- Document the collection and cleaning methodology.
-- Provide the final dataset to the backend and indexing developers.
-
-### Deliverables
-
-1. Raw dataset (`raw_books.json`).
-2. Cleaned dataset (`cleaned_books.json`).
-3. Data quality report.
-4. Data collection and cleaning scripts.
-5. Documentation of missing records and broken-link recovery.
-
----
-
-## Person 2 — NLP Preprocessing & Indexing
-
-**Owner:** Srey Sitharath
-
-**Objective:** Develop the Khmer text preprocessing pipeline and custom inverted index to support efficient information retrieval.
-
-### Tasks
-
-**A. Khmer Text Preprocessing**
-
-- Investigate Khmer Unicode normalization.
-- Implement Khmer Unicode normalization.
-- Research and implement Khmer word segmentation.
-- Handle punctuation, whitespace, and unnecessary characters.
-- Identify and implement Khmer stopword removal.
-- Preserve meaningful terms and book metadata.
-- Test preprocessing against different Khmer text samples.
-
-**B. Document Processing**
-
-- Load the cleaned book dataset.
-- Extract searchable text fields, primarily book titles and relevant metadata.
-- Apply the preprocessing pipeline to each document.
-- Generate processed tokens for each book.
-- Store processed documents in a consistent format.
+- Extract searchable text from the selected metadata fields.
+- Preserve the original structured metadata.
+- Prepare documents for NLP preprocessing.
 
-**C. Inverted Index Construction**
+**Step 4: NLP Preprocessing**
 
-- Design the inverted index data structure.
-- Map each term to the documents containing it.
-- Store term frequency and document frequency.
-- Store positional information if required for phrase or proximity search.
-- Implement index construction.
-- Implement index persistence and loading.
-- Optimize the index for efficient retrieval.
+- Normalize Khmer Unicode text.
+- Apply Khmer and English tokenization.
+- Remove appropriate stopwords.
+- Prepare clean tokens for indexing.
 
-**D. Integration**
+**Step 5: Database Storage**
 
-- Provide reusable preprocessing functions.
-- Provide index loading and retrieval interfaces.
-- Work with Person 3 to integrate the index with ranking algorithms.
-- Work with Person 4 to expose the index through the backend.
+- Store book metadata in SQLite.
+- Insert new records.
+- Update existing records when their source data changes.
+- Avoid duplicating records across pipeline executions.
 
-### Deliverables
+**Step 6: Index Construction**
 
-1. Khmer preprocessing module.
-2. Tokenization and segmentation module.
-3. Processed document dataset.
-4. Inverted index.
-5. Boolean retrieval implementation.
-6. Technical documentation and tests.
+- Build or update the vocabulary.
+- Generate the inverted index.
+- Calculate term frequencies and document frequencies.
+- Prepare document statistics required for ranking.
 
----
+**Step 7: Pipeline Reporting**
 
-## Person 3 — Ranking Algorithms & Evaluation
-
-**Owner:** Ty Punleu
+Generate a report containing:
 
-**Objective:** Implement classical retrieval and ranking algorithms and evaluate their effectiveness using human relevance judgments.
+- Total records fetched
+- New records inserted
+- Existing records updated
+- Unchanged records
+- Invalid or skipped records
+- Number of documents processed and indexed
+- Pipeline execution status and errors
 
-### Tasks
+The pipeline should be safe to execute repeatedly. It should support future daily or weekly scheduling without requiring manual data processing.
 
-**A. Retrieval Algorithms**
-
-- Understand and implement TF-IDF weighting.
-- Implement cosine similarity.
-- Implement BM25 ranking.
-- Integrate the ranking algorithms with the inverted index from Person 2.
-- Ensure the algorithms return ranked document IDs and relevance scores.
-- Support selecting the ranking method.
-- Test all methods using sample documents and queries.
-
-**B. Search Evaluation Dataset** (Can ask all members to help on human judgement)
+### 6. Information Retrieval Components
 
-- Prepare approximately 50 Khmer search queries.
-- Include different query categories:
-  - Subject-based queries.
-  - Subject + grade queries.
-  - Book title keywords.
-  - Topic-based queries.
-  - Vocabulary-mismatch queries.
-- Collect the top 10–20 results from each retrieval method.
-- Create a pooled candidate set.
-- Prepare human relevance judgments.
-- Use two independent annotators per query.
-- Apply a graded relevance scale:
-  - 0: Not relevant.
-  - 1: Partially relevant.
-  - 2: Highly relevant.
-- Resolve disagreements through discussion.
-
-**C. Evaluation Metrics**
-
-- Implement Precision@k.
-- Implement Recall@k.
-- Implement F1-score.
-- Implement Mean Average Precision (MAP).
-- Implement Normalized Discounted Cumulative Gain (NDCG).
-- Compare Boolean, TF-IDF, and BM25 using the same test queries and relevance judgments.
-- Analyze incorrect and weak search results.
-- Investigate the impact of Khmer segmentation and vocabulary mismatch.
+The project will implement the following IR components.
 
-**D. Optional Advanced Retrieval**
+**6.1 Text Preprocessing**
 
-- Investigate query expansion using synonyms and alternative vocabulary.
-- Explore embeddings for semantic retrieval if time permits.
-- Compare lexical and semantic retrieval if implemented.
-
-### Deliverables
+Prepare book metadata for retrieval by applying text normalization, tokenization, and stopword removal.
 
-1. TF-IDF implementation.
-2. Cosine similarity implementation.
-3. BM25 implementation.
-4. Search test query dataset.
-5. Human relevance judgment dataset.
-6. Evaluation scripts and metrics.
-7. Ranking comparison report and visualizations.
-
----
-
-## Person 4 — Backend Engineering & Database
+Both Khmer and English text will be considered because the source contains multilingual metadata.
 
-**Owner:** Sam Sotheara
-
-**Objective:** Develop the backend API, database integration, and connect the frontend with the custom Information Retrieval engine.
-
-### Tasks
-
-**A. Backend Setup**
-
-- Set up the FastAPI project.
-- Organize the backend project structure.
-- Configure environment variables.
-- Implement application startup and shutdown.
-- Configure CORS for frontend communication.
-- Set up API documentation through Swagger.
-
-**B. SQLite Database**
-
-- Design the book database schema.
-- Create the books table.
-- Define appropriate data types and constraints.
-- Add database indexes for frequently filtered metadata.
-- Implement database connection and session management.
-- Implement functions to import cleaned book records.
-- Test database queries and data consistency.
-
-**C. Search API**
-
-- Implement `GET /api/search`.
-- Accept search query parameters.
-- Support ranking method selection.
-- Support grade filtering.
-- Support pagination and top-k results.
-- Return ranked book records and relevance scores.
-- Implement request validation and error handling.
-
-**D. Additional APIs**
-
-- Implement `GET /api/books/{id}` for book details.
-- Implement `GET /api/suggestions` for book suggestions.
-- Implement `GET /api/grades` for available grade filters.
-- Implement `GET /api/health` for application health checks.
-
-**E. Search Engine Integration**
-
-- Integrate the preprocessing and indexing module.
-- Integrate Boolean, TF-IDF, and BM25 retrieval.
-- Load the inverted index during application startup.
-- Connect the retrieval engine to SQLite metadata.
-- Ensure filtering and ranking work together.
-- Test the complete search request flow.
+**6.2 Document Indexing**
 
-**F. Reliability & Performance**
-
-- Add structured logging.
-- Handle invalid requests and internal errors.
-- Test API response times.
-- Avoid rebuilding the index for every request.
-- Test concurrent search requests.
-
-### Deliverables
-
-1. FastAPI backend.
-2. SQLite database schema.
-3. Search and supporting API endpoints.
-4. Integrated IR engine.
-5. API documentation.
-6. Backend tests.
+Build a custom inverted index that maps terms to the documents containing them.
 
----
-
-## Person 5 — Frontend Development
+The index will store information such as:
 
-**Owner:** Phon Seaklang
+- Term ID and vocabulary mapping
+- Document IDs associated with each term
+- Term frequency (TF)
+- Document frequency (DF)
+- Document length
+- Other statistics required for ranking
 
-**Objective:** Build a user-friendly React application that allows students and teachers to search and discover books efficiently.
+**6.3 Boolean Retrieval**
 
-### Tasks
+Implement Boolean query processing with:
 
-**A. Frontend Setup**
+- AND: retrieve documents containing all specified terms.
+- OR: retrieve documents containing at least one specified term.
+- NOT: exclude documents containing specified terms.
 
-- Initialize React.js project.
-- Set up the project structure.
-- Choose and configure the UI component library or styling approach.
-- Design a consistent layout and responsive interface.
-- Create reusable UI components.
+**6.4 Ranked Retrieval**
 
-**B. Search Interface**
+Implement and compare two ranking approaches:
 
-- Build the main search page.
-- Implement the search input.
-- Implement search submission.
-- Display loading states.
-- Display empty search results.
-- Display error messages.
-- Display ranked book results.
+- **TF-IDF and Cosine Similarity:** Represent queries and documents using term weights and rank documents based on cosine similarity.
+- **BM25:** Rank documents using term frequency, inverse document frequency, and document-length normalization.
 
-**C. Search Controls**
+The system may apply field weighting so that matches in titles and other important fields contribute more strongly to document relevance.
 
-- Implement grade-level filtering.
-- Implement retrieval method selection:
-  - Boolean.
-  - TF-IDF.
-  - BM25.
-- Implement top-k selection if supported.
-- Support clearing filters and resetting searches.
+**6.5 Search and Filtering**
 
-**D. Search Result Display**
+Users should be able to search using keywords and optionally filter results by available metadata, such as:
 
-- Display book titles.
-- Display grade and category.
-- Display view and download counts where available.
-- Display relevance scores where appropriate.
-- Provide direct source links.
-- Provide download links when available.
-- Implement pagination.
+- Grade or education level
+- Subject or category
+- Language
+- Publication year
 
-**E. Book Suggestions**
+The system should return ranked book results with relevant metadata and source links.
 
-- Create a book suggestion section.
-- Display related or recommended books.
-- Integrate keyword and category-based suggestions.
-- Display popularity-based recommendations using view and download counts.
+### 7. Evaluation
 
-**F. API Integration**
+The project will evaluate retrieval performance using a collection of representative search queries.
 
-- Connect React to the FastAPI backend.
-- Integrate search endpoints.
-- Integrate grade filters.
-- Integrate retrieval method selection.
-- Integrate book suggestion endpoints.
-- Test frontend and backend communication.
+**7.1 Evaluation Dataset**
 
-### Deliverables
+- Prepare approximately 50 representative search queries.
+- Include Khmer and English queries where appropriate.
+- Retrieve candidate documents using the implemented retrieval methods.
+- Assign relevance judgments to retrieved documents.
 
-1. React frontend application.
-2. Search interface.
-3. Grade filter and ranking selector.
-4. Search result components.
-5. Book suggestion section.
-6. Responsive and integrated user interface.
-
----
-
-# 4. Four-Week Implementation Timeline
-
-## Week 1 — Foundation & Initial Development
+**7.2 Relevance Judgment**
 
-**17 November – 23 November**
-
-| Person   | Tasks                                                                                            | Expected Deliverable                   |
-| -------- | ------------------------------------------------------------------------------------------------ | -------------------------------------- |
-| Person 1 | Investigate GraphQL API, implement book extraction, save raw records, define cleaning rules      | Initial raw dataset                    |
-| Person 2 | Research Khmer normalization, segmentation, stopwords; design preprocessing and index structures | Preprocessing prototype                |
-| Person 3 | Research Boolean, TF-IDF, BM25; define evaluation methodology; prepare sample queries            | Ranking design and initial experiments |
-| Person 4 | Set up FastAPI, design SQLite schema, define API contracts                                       | Backend skeleton and database schema   |
-| Person 5 | Initialize React, design search page, create search and result components using mock data        | Frontend prototype                     |
-
-**Milestone:** All five modules have started, and their interfaces are agreed upon.
-
-## Week 2 — Core Implementation
-
-**24 November – 30 November**
-
-| Person   | Tasks                                                                                                                  | Expected Deliverable            |
-| -------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
-| Person 1 | Complete metadata collection, deduplicate, validate records, recover broken links, export cleaned dataset              | Cleaned dataset                 |
-| Person 2 | Implement Khmer normalization, segmentation, stopword removal, document processing, inverted index, Boolean operations | Working preprocessing and index |
-| Person 3 | Implement Boolean retrieval integration, TF-IDF, cosine similarity, BM25 using sample data                             | Working ranking algorithms      |
-| Person 4 | Implement database import, search API structure, grade filter, and backend integration interfaces                      | Functional backend API          |
-| Person 5 | Complete search UI, result display, grade filter, ranking selector, and API connection preparation                     | Functional frontend             |
-
-**Milestone:** Core modules are implemented and ready for integration.
-
-## Week 3 — Integration & Advanced Features
-
-**1 December – 7 December**
-
-| Person   | Tasks                                                                                                       | Expected Deliverable       |
-| -------- | ----------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Person 1 | Final data quality audit, resolve remaining issues, document collection and cleaning                        | Final corpus               |
-| Person 2 | Build the final inverted index, optimize retrieval, test Khmer queries, integrate with backend              | Integrated indexing module |
-| Person 3 | Prepare 50 test queries, create relevance judgments, run ranking comparisons, calculate evaluation metrics  | Initial evaluation results |
-| Person 4 | Complete API integration, connect IR engine to SQLite, implement suggestions and pagination                 | Integrated backend         |
-| Person 5 | Connect actual backend, implement suggestions, handle loading/error states, test complete search experience | Integrated frontend        |
-
-**Milestone:** A complete end-to-end search application is available.
-
-## Week 4 — Testing, Evaluation & Finalization
-
-**8 December – 14 December**
-
-| Person   | Tasks                                                                                              | Expected Deliverable                    |
-| -------- | -------------------------------------------------------------------------------------------------- | --------------------------------------- |
-| Person 1 | Final corpus verification, data quality documentation, resolve remaining data issues               | Final dataset and documentation         |
-| Person 2 | Test Khmer preprocessing and indexing, fix retrieval issues, document methodology                  | Final preprocessing and indexing module |
-| Person 3 | Complete evaluation, analyze results, compare algorithms, prepare result tables and visualizations | Final evaluation report                 |
-| Person 4 | Backend testing, performance testing, error handling, deployment configuration, API documentation  | Stable backend                          |
-| Person 5 | End-to-end testing, UI fixes, responsive design, final application demo                            | Final frontend                          |
-
-**All Members:**
-
-- Review the complete system.
-- Verify all mandatory project requirements.
-- Prepare technical documentation.
-- Prepare presentation slides.
-- Prepare the final demonstration.
-- Ensure every member understands the overall system.
-
-**Milestone:** Final working application, evaluation report, documentation, and presentation.
-
----
-
-# 5. Task Dependencies & Parallel Execution
-
-The team should work in parallel, with dependencies only where necessary.
-
-```mermaid
-flowchart TD
-    A["Person 1: Data Collection & Cleaning"]
-    B["Person 2: Preprocessing & Indexing"]
-    C["Person 3: Ranking & Evaluation"]
-    D["Person 4: Backend & Database"]
-    E["Person 5: Frontend"]
-
-    A -->|"Cleaned dataset"| B
-    A -->|"Book records"| D
-    B -->|"Inverted index"| C
-    B -->|"Preprocessing and index interface"| D
-    C -->|"Ranking functions"| D
-    D -->|"REST API"| E
-
-    F["Sample data / mock results"]
-    F -.-> B
-    F -.-> C
-    F -.-> E
-
-    G["Final Integration & Testing"]
-    D --> G
-    E --> G
-    C --> G
-    B --> G
-    A --> G
-```
-
-### Important Collaboration Rules
-
-1. Person 1 should provide an initial sample dataset during Week 1. Person 2 and Person 4 should not wait for the complete dataset.
-2. Person 2 and Person 3 should agree on the inverted index interface before implementing their integration.
-3. Person 3 should implement ranking algorithms using sample documents while waiting for the complete index.
-4. Person 4 should define the API contract early so Person 5 can develop against mock responses.
-5. Person 5 should not wait for the backend to be completed before developing the frontend.
-6. Start integrating modules during Week 2, not only during Week 4.
-7. Each person should test their own module before merging changes into the main branch.
+Use a three-level relevance scale:
+
+| Score | Meaning            |
+| ----- | ------------------ |
+| 0     | Not relevant       |
+| 1     | Partially relevant |
+| 2     | Highly relevant    |
+
+More than one team member should participate in relevance judgment to reduce individual bias.
+
+**7.3 Evaluation Metrics**
+
+The project will use:
+
+- Precision@K
+- Recall@K
+- F1-score
+- Mean Average Precision (MAP)
+- Normalized Discounted Cumulative Gain (NDCG)
+
+**7.4 Comparative Analysis**
+
+Compare Boolean retrieval, TF-IDF with cosine similarity, and BM25.
+
+Analyze their differences in retrieval effectiveness, ranking quality, and limitations, particularly for multilingual and Khmer search queries.
+
+### 8. System Architecture
+
+The system will use a lightweight architecture that separates data preparation, the IR engine, persistent storage, and the website.
+
+**8.1 Data Pipeline Architecture**
+
+Sala Digital GraphQL API → Data Collection → Data Cleaning → Text Transformation → NLP Preprocessing → SQLite Database and IR Index.
+
+The pipeline operates independently of the website and can be executed whenever updated data is required.
+
+**8.2 Search Application Architecture**
+
+User → Simple Web Interface → FastAPI Backend → IR Search Engine → Inverted Index → SQLite Metadata → Search Results.
+
+The backend will coordinate search requests and retrieve corresponding book metadata. The IR engine will remain a separate Python module so that retrieval algorithms can be developed and tested independently of the web application.
+
+**8.3 Main Components**
+
+| Component         | Responsibility                                       |
+| ----------------- | ---------------------------------------------------- |
+| Data Pipeline     | Fetch, clean, transform, and update book records     |
+| NLP Module        | Normalize and tokenize searchable text               |
+| Indexing Module   | Build and manage the inverted index                  |
+| Retrieval Module  | Process Boolean queries and ranked retrieval         |
+| Ranking Module    | Calculate TF-IDF, cosine similarity, and BM25 scores |
+| Evaluation Module | Evaluate and compare retrieval effectiveness         |
+| Database          | Store structured book metadata                       |
+| Backend           | Expose search and book information through APIs      |
+| Frontend          | Provide a simple search and book browsing interface  |
+
+### 9. Technology Stack
+
+| Component               | Technology                                         |
+| ----------------------- | -------------------------------------------------- |
+| Programming Language    | Python                                             |
+| Data Collection         | Python, GraphQL API                                |
+| NLP and Preprocessing   | Python, Khmer NLP tools                            |
+| Data Storage            | SQLite                                             |
+| Indexing                | Custom Python Inverted Index                       |
+| Retrieval Algorithms    | Boolean Retrieval, TF-IDF, Cosine Similarity, BM25 |
+| Backend                 | FastAPI                                            |
+| Frontend                | HTML, CSS, Bootstrap, Jinja2                       |
+| Evaluation and Analysis | Python, pandas                                     |
+| Version Control         | Git and GitHub                                     |
+| Scheduling              | Cron (optional)                                    |
+
+The project will avoid unnecessary infrastructure and external search engines such as Elasticsearch. The core retrieval and ranking components will be implemented by the team to demonstrate understanding of IR concepts.
+
+### 10. Team Responsibilities
+
+| Member             | Assigned Task                      | Main Responsibilities                                                                                                                                   |
+| ------------------ | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Song Kimleangchhay | Data Collection & Cleaning         | GraphQL data fetching, raw data management, data validation, duplicate removal, missing-value handling, incremental updates, and data quality reporting |
+| Srey Sitharath     | Khmer NLP Preprocessing & Indexing | Khmer text normalization, tokenization, stopword handling, vocabulary construction, inverted index, term statistics, and Boolean retrieval              |
+| Ty Punleu          | Ranking Algorithms & Retrieval     | TF-IDF, cosine similarity, BM25 implementation, ranking comparison, and query processing experiments                                                    |
+| Sam Sotheara       | IR Evaluation & Search Analysis    | Query dataset preparation, relevance judgments, Precision, Recall, F1, MAP, NDCG, and comparative result analysis                                       |
+| Phon Seaklang      | Search Application & Integration   | Simple search website, search interface, metadata filters, result display, view and download links, and integration with the IR engine                  |
+
+### 11. Expected Deliverables
+
+At the end of the project, the team expects to deliver:
+
+1. A collected and cleaned Sala Digital book dataset.
+2. A reusable automated data pipeline.
+3. A structured SQLite database containing book metadata.
+4. A Khmer and English text preprocessing module.
+5. A custom vocabulary and inverted index.
+6. Boolean retrieval implementation.
+7. TF-IDF, cosine similarity, and BM25 ranking implementations.
+8. An evaluation dataset and comparative evaluation report.
+9. A simple functional website for searching, viewing, and downloading books.
+10. Project documentation, source code, and a final demonstration.
+
+### 12. Project Scope and Limitations
+
+The initial implementation focuses on searching book metadata rather than extracting and indexing the full content of PDF documents.
+
+Search effectiveness will therefore depend on the availability and quality of metadata provided by Sala Digital. Some books may have missing authors, subjects, tags, or other descriptive information.
+
+The system will preserve original PDF links and will not host or redistribute book files independently.
+
+The project prioritizes implementing and evaluating fundamental Information Retrieval techniques rather than building a large-scale production application.

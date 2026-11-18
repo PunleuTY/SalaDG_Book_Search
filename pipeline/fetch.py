@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config import (  # noqa: E402
+from utils.config import (  # noqa: E402
     API_URL,
     CHECKPOINT_PATH,
     LIMIT,
@@ -19,6 +19,8 @@ from config import (  # noqa: E402
     REQUEST_DELAY,
     RETRY_DELAY,
 )
+from utils.log import PipelineLogger  # noqa: E402
+from utils.report import append_report, relative_path  # noqa: E402
 
 QUERY = """
 query getAllBooks($limit: Int, $offset: Int, $cate: String, $sort: String, $search: String) {
@@ -65,6 +67,7 @@ class BookFetcher:
         rate_limit_delay=RATE_LIMIT_DELAY,
         output_file=OUTPUT_RAW_FILE,
         checkpoint_path=CHECKPOINT_PATH,
+        logger=None,
     ):
         self.api_url = api_url
         self.limit = limit
@@ -74,6 +77,7 @@ class BookFetcher:
         self.rate_limit_delay = rate_limit_delay
         self.output_file = Path(output_file)
         self.checkpoint_path = Path(checkpoint_path)
+        self.log = logger or PipelineLogger("fetch")
 
     def load_checkpoint(self):
         if self.checkpoint_path.exists():
@@ -129,63 +133,160 @@ class BookFetcher:
             return self.rate_limit_delay
         return self.retry_delay
 
+    def _count_raw_records(self):
+        if not self.output_file.exists():
+            return 0
+        with self.output_file.open("rb") as f:
+            return sum(1 for _ in f)
+
     def crawl(self, start_offset=None):
+        started = time.perf_counter()
         checkpoint = self.load_checkpoint()
         offset = checkpoint["offset"] if start_offset is None else start_offset
-        print(f"Resuming from offset: {offset}")
-
-        if offset == 1 and self.output_file.exists():
-            self.output_file.unlink()
-            print(f"Cleared existing raw file: {self.output_file}")
-
+        before_records = self._count_raw_records()
         total = None
-        while True:
-            result = None
-            error = None
 
-            for attempt in range(1, self.max_retries + 1):
-                try:
-                    result = self.fetch_books(self.limit, offset)
+        stats = {
+            "input": {
+                "api_url": self.api_url,
+                "checkpoint_file": relative_path(self.checkpoint_path),
+                "start_offset": offset,
+            },
+            "output": {
+                "file": relative_path(self.output_file),
+            },
+            "before": {
+                "raw_records": before_records,
+                "next_offset": offset,
+            },
+            "after": {
+                "raw_records": before_records,
+                "next_offset": offset,
+                "total_available": None,
+            },
+            "changes": {
+                "records_added": 0,
+                "pages_fetched": 0,
+                "retries": 0,
+                "rate_limited": 0,
+                "file_cleared": False,
+            },
+            "status": "failed",
+            "stop_reason": None,
+            "error": None,
+            "duration_seconds": None,
+        }
+
+        try:
+            self.log.phase_start("start fetching books")
+            self.log.step("checkpoint", f"resume from offset {offset}")
+
+            if offset == 1 and self.output_file.exists():
+                self.output_file.unlink()
+                stats["changes"]["file_cleared"] = True
+                self.log.info(f"cleared existing {relative_path(self.output_file)}")
+
+            while True:
+                self.log.step(
+                    "request",
+                    f"fetching offset {offset} (limit {self.limit})",
+                )
+                result = None
+                error = None
+
+                for attempt in range(1, self.max_retries + 1):
+                    try:
+                        result = self.fetch_books(self.limit, offset)
+                        break
+                    except requests.RequestException as exc:
+                        error = exc
+                        stats["changes"]["retries"] += 1
+                        status = (
+                            exc.response.status_code
+                            if exc.response is not None
+                            else None
+                        )
+                        wait = self._retry_wait(exc)
+                        if status == 429:
+                            stats["changes"]["rate_limited"] += 1
+                            self.log.warning(
+                                f"HTTP 429 at offset {offset}; wait {wait:.1f}s; "
+                                f"retry {attempt}/{self.max_retries}"
+                            )
+                        else:
+                            self.log.warning(
+                                f"error at offset {offset}: {exc}; "
+                                f"wait {wait:.1f}s; retry "
+                                f"{attempt}/{self.max_retries}"
+                            )
+                        time.sleep(wait)
+
+                if result is None:
+                    stats["stop_reason"] = "max_retries"
+                    stats["status"] = (
+                        "partial" if stats["changes"]["records_added"] else "failed"
+                    )
+                    stats["error"] = str(error)
+                    self.log.error(
+                        f"max retries at offset {offset}; last error: {error}"
+                    )
                     break
-                except requests.RequestException as exc:
-                    error = exc
-                    status = exc.response.status_code if exc.response is not None else None
-                    wait = self._retry_wait(exc)
-                    if status == 429:
-                        print(
-                            f"[Rate limited] HTTP 429 at offset {offset}. "
-                            f"Waiting {wait:.1f}s before retry {attempt}/{self.max_retries}."
-                        )
-                    else:
-                        print(
-                            f"[Retry {attempt}/{self.max_retries}] Error at offset "
-                            f"{offset}: {exc}. Waiting {wait:.1f}s."
-                        )
-                    time.sleep(wait)
 
-            if result is None:
-                print(f"Max retries reached at offset {offset}. Stopping.")
-                print(f"Last error: {error}")
-                break
+                books = result.get("books") or []
+                total = result.get("total", total)
 
-            books = result.get("books") or []
-            total = result.get("total", total)
+                if not books:
+                    stats["stop_reason"] = "empty_page"
+                    stats["status"] = "success"
+                    self.log.info(f"empty page at offset {offset}; stop")
+                    break
 
-            if not books:
-                print(f"Reached end or empty page at offset {offset}. Stopping.")
-                break
+                self.append_jsonl(books)
+                stats["changes"]["pages_fetched"] += 1
+                stats["changes"]["records_added"] += len(books)
+                self.log.progress(
+                    f"saved {len(books)} books (offset {offset}/{total})"
+                )
 
-            self.append_jsonl(books)
-            print(f"Saved {len(books)} books at offset {offset}/{total}")
+                offset += 1
+                stats["after"]["next_offset"] = offset
+                self.save_checkpoint(offset)
 
-            offset += 1
-            self.save_checkpoint(offset)
+                if total is not None and offset * self.limit > total:
+                    stats["stop_reason"] = "reached_total"
+                    stats["status"] = "success"
+                    self.log.info(f"reached end of dataset ({total} books)")
+                    break
 
-            if total is not None and offset * self.limit > total:
-                print(f"Reached end of dataset. Total books: {total}")
-                break
+                time.sleep(self.request_delay)
+        except Exception as exc:
+            stats["status"] = "failed"
+            stats["stop_reason"] = "error"
+            stats["error"] = str(exc)
+            self.log.error(f"stopped: {exc}")
+            raise
+        finally:
+            stats["after"]["raw_records"] = self._count_raw_records()
+            stats["after"]["next_offset"] = offset
+            stats["after"]["total_available"] = total
+            stats["duration_seconds"] = round(time.perf_counter() - started, 2)
+            append_report("fetch", stats)
 
-            time.sleep(self.request_delay)
+            changes = stats["changes"]
+            self.log.step(
+                "summary",
+                f"{changes['records_added']} added, "
+                f"{changes['pages_fetched']} pages, "
+                f"{changes['retries']} retries, "
+                f"{stats['duration_seconds']}s -> "
+                f"{relative_path(self.output_file)}",
+            )
+            if stats["status"] == "success":
+                self.log.success("fetch completed")
+            elif stats["status"] == "partial":
+                self.log.warning("fetch stopped early")
+            else:
+                self.log.error(f"fetch failed: {stats['error']}")
 
 
 if __name__ == "__main__":

@@ -19,6 +19,7 @@ from utils.config import (  # noqa: E402
     REQUEST_DELAY,
     RETRY_DELAY,
 )
+from utils.log import PipelineLogger  # noqa: E402
 from utils.report import append_report, relative_path  # noqa: E402
 
 QUERY = """
@@ -66,6 +67,7 @@ class BookFetcher:
         rate_limit_delay=RATE_LIMIT_DELAY,
         output_file=OUTPUT_RAW_FILE,
         checkpoint_path=CHECKPOINT_PATH,
+        logger=None,
     ):
         self.api_url = api_url
         self.limit = limit
@@ -75,6 +77,7 @@ class BookFetcher:
         self.rate_limit_delay = rate_limit_delay
         self.output_file = Path(output_file)
         self.checkpoint_path = Path(checkpoint_path)
+        self.log = logger or PipelineLogger("fetch")
 
     def load_checkpoint(self):
         if self.checkpoint_path.exists():
@@ -175,14 +178,19 @@ class BookFetcher:
         }
 
         try:
-            print(f"Resuming from offset: {offset}")
+            self.log.phase_start("start fetching books")
+            self.log.step("checkpoint", f"resume from offset {offset}")
 
             if offset == 1 and self.output_file.exists():
                 self.output_file.unlink()
                 stats["changes"]["file_cleared"] = True
-                print(f"Cleared existing raw file: {self.output_file}")
+                self.log.info(f"cleared existing {relative_path(self.output_file)}")
 
             while True:
+                self.log.step(
+                    "request",
+                    f"fetching offset {offset} (limit {self.limit})",
+                )
                 result = None
                 error = None
 
@@ -201,15 +209,15 @@ class BookFetcher:
                         wait = self._retry_wait(exc)
                         if status == 429:
                             stats["changes"]["rate_limited"] += 1
-                            print(
-                                f"[Rate limited] HTTP 429 at offset {offset}. "
-                                f"Waiting {wait:.1f}s before retry "
-                                f"{attempt}/{self.max_retries}."
+                            self.log.warning(
+                                f"HTTP 429 at offset {offset}; wait {wait:.1f}s; "
+                                f"retry {attempt}/{self.max_retries}"
                             )
                         else:
-                            print(
-                                f"[Retry {attempt}/{self.max_retries}] Error at offset "
-                                f"{offset}: {exc}. Waiting {wait:.1f}s."
+                            self.log.warning(
+                                f"error at offset {offset}: {exc}; "
+                                f"wait {wait:.1f}s; retry "
+                                f"{attempt}/{self.max_retries}"
                             )
                         time.sleep(wait)
 
@@ -219,8 +227,9 @@ class BookFetcher:
                         "partial" if stats["changes"]["records_added"] else "failed"
                     )
                     stats["error"] = str(error)
-                    print(f"Max retries reached at offset {offset}. Stopping.")
-                    print(f"Last error: {error}")
+                    self.log.error(
+                        f"max retries at offset {offset}; last error: {error}"
+                    )
                     break
 
                 books = result.get("books") or []
@@ -229,13 +238,15 @@ class BookFetcher:
                 if not books:
                     stats["stop_reason"] = "empty_page"
                     stats["status"] = "success"
-                    print(f"Reached end or empty page at offset {offset}. Stopping.")
+                    self.log.info(f"empty page at offset {offset}; stop")
                     break
 
                 self.append_jsonl(books)
                 stats["changes"]["pages_fetched"] += 1
                 stats["changes"]["records_added"] += len(books)
-                print(f"Saved {len(books)} books at offset {offset}/{total}")
+                self.log.progress(
+                    f"saved {len(books)} books (offset {offset}/{total})"
+                )
 
                 offset += 1
                 stats["after"]["next_offset"] = offset
@@ -244,7 +255,7 @@ class BookFetcher:
                 if total is not None and offset * self.limit > total:
                     stats["stop_reason"] = "reached_total"
                     stats["status"] = "success"
-                    print(f"Reached end of dataset. Total books: {total}")
+                    self.log.info(f"reached end of dataset ({total} books)")
                     break
 
                 time.sleep(self.request_delay)
@@ -252,6 +263,7 @@ class BookFetcher:
             stats["status"] = "failed"
             stats["stop_reason"] = "error"
             stats["error"] = str(exc)
+            self.log.error(f"stopped: {exc}")
             raise
         finally:
             stats["after"]["raw_records"] = self._count_raw_records()
@@ -259,6 +271,22 @@ class BookFetcher:
             stats["after"]["total_available"] = total
             stats["duration_seconds"] = round(time.perf_counter() - started, 2)
             append_report("fetch", stats)
+
+            changes = stats["changes"]
+            self.log.step(
+                "summary",
+                f"{changes['records_added']} added, "
+                f"{changes['pages_fetched']} pages, "
+                f"{changes['retries']} retries, "
+                f"{stats['duration_seconds']}s -> "
+                f"{relative_path(self.output_file)}",
+            )
+            if stats["status"] == "success":
+                self.log.success("fetch completed")
+            elif stats["status"] == "partial":
+                self.log.warning("fetch stopped early")
+            else:
+                self.log.error(f"fetch failed: {stats['error']}")
 
 
 if __name__ == "__main__":

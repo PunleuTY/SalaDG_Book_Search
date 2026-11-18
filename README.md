@@ -16,3 +16,19 @@ uv sync
 ```
 
 `uv sync` creates the `.venv` virtual environment and installs all project dependencies.
+
+### Activate the environment
+
+`uv sync` does not activate `.venv` automatically.
+
+Git Bash:
+
+```bash
+source .venv/Scripts/activate
+```
+
+PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```

@@ -1,7 +1,7 @@
 import json
 import sqlite3
 from pathlib import Path
-
+from fastapi.responses import RedirectResponse
 from fastapi import FastAPI, HTTPException, Query
 
 from preprocess import load_index
@@ -61,3 +61,23 @@ def book_detail(book_id: str):
     if book is None:
         raise HTTPException(status_code=404, detail="Book not found")
     return clean(book)
+
+def pdf_url_for(book_id):
+    """Find a book's PDF address in the database. Never uses addresses typed by the visitor."""
+    book = get_books([book_id]).get(book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    url = book.get("pdf_url")
+    if not url or not url.startswith("https://"):
+        raise HTTPException(status_code=404, detail="PDF not available for this book")
+    return url
+
+
+@app.get("/api/books/{book_id}/pdf/view")
+def view_pdf(book_id: str):
+    return RedirectResponse(pdf_url_for(book_id), status_code=302)
+
+
+@app.get("/api/books/{book_id}/pdf/download")
+def download_pdf(book_id: str):
+    return RedirectResponse(pdf_url_for(book_id), status_code=302)

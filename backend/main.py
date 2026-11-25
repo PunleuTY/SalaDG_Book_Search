@@ -1,11 +1,12 @@
 import json
 import math
 import sqlite3
+import httpx
 from pathlib import Path
 from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Query
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, StreamingResponse
 
 from preprocess import load_index
 from retrieval.search import search
@@ -136,8 +137,32 @@ def pdf_url_for(book_id):
 
 @app.get("/api/books/{book_id}/pdf/view")
 def view_pdf(book_id: str):
-    return RedirectResponse(pdf_url_for(book_id), status_code=302)
+    """Fetch the PDF from Sala and show it in the browser (inline) instead of downloading."""
+    url = pdf_url_for(book_id)
+    client = httpx.Client(timeout=30)
+    try:
+        upstream = client.send(client.build_request("GET", url), stream=True)
+    except httpx.HTTPError as e:
+        client.close()
+        print("PDF fetch failed:", type(e).__name__, e)
+        raise HTTPException(status_code=502, detail="Could not reach the PDF server")
 
+    if upstream.status_code != 200:
+        upstream.close()
+        client.close()
+        raise HTTPException(status_code=404, detail="PDF file not found at the source")
+
+    def stream():
+        try:
+            yield from upstream.iter_bytes()  # pass the file along piece by piece
+        finally:
+            upstream.close()
+            client.close()
+
+    headers = {"Content-Disposition": f'inline; filename="{book_id}.pdf"'}
+    if "content-length" in upstream.headers:
+        headers["Content-Length"] = upstream.headers["content-length"]
+    return StreamingResponse(stream(), media_type="application/pdf", headers=headers)
 
 @app.get("/api/books/{book_id}/pdf/download")
 def download_pdf(book_id: str):

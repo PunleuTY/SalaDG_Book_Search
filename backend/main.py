@@ -2,7 +2,7 @@ import json
 import sqlite3
 from pathlib import Path
 
-from fastapi import FastAPI, Query
+from fastapi import FastAPI, HTTPException, Query
 
 from preprocess import load_index
 from retrieval.search import search
@@ -12,7 +12,7 @@ DB_PATH = ROOT / "data" / "books.sqlite"
 
 app = FastAPI(title="Khmer Book Search")
 
-index = load_index() 
+index = load_index()  
 
 
 def get_books(ids):
@@ -43,7 +43,7 @@ def health():
 
 @app.get("/api/search")
 def search_books(q: str = Query(..., min_length=1), top_k: int = 10):
-    ranked = search(q, index, top_k=top_k, expand=False)    
+    ranked = search(q, index, top_k=top_k, expand=False)    #wait punlue to push the biligual.py to replace the expand
     books = get_books([book_id for book_id, _ in ranked])   # SQLite: {id: book}
 
     items = []
@@ -53,3 +53,11 @@ def search_books(q: str = Query(..., min_length=1), top_k: int = 10):
             continue
         items.append({"rank": rank, "score": round(score, 3), "book": clean(book)})
     return {"query": q, "results": items}
+
+
+@app.get("/api/books/{book_id}")
+def book_detail(book_id: str):
+    book = get_books([book_id]).get(book_id)
+    if book is None:
+        raise HTTPException(status_code=404, detail="Book not found")
+    return clean(book)

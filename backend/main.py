@@ -142,3 +142,26 @@ def view_pdf(book_id: str):
 @app.get("/api/books/{book_id}/pdf/download")
 def download_pdf(book_id: str):
     return RedirectResponse(pdf_url_for(book_id), status_code=302)
+
+@app.get("/api/filters")
+def filter_options():
+    """Values for the website's dropdown menus, read from the real data."""
+    languages = set()
+    categories = set()
+    grades = set()
+    for info in FILTER_TABLE.values():
+        if info["language"]:
+            languages.add(info["language"])
+        if info["category"]:
+            categories.add(info["category"])
+        grades.update(info["grades"])
+
+    def grade_order(g):
+        # numbers first (1, 2, ... 12), then words like "bachelor"
+        return (0, int(g), "") if g.isdigit() else (1, 0, g)
+
+    return {
+        "languages": sorted(languages),
+        "categories": sorted(categories),
+        "grades": sorted(grades, key=grade_order),
+    }

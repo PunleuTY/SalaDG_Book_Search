@@ -320,3 +320,6 @@ dist
 # General
 data/
 **/__pycache__
+
+# Test directories
+tests/

@@ -1,8 +1,11 @@
 import json
+import math
 import sqlite3
 from pathlib import Path
-from fastapi.responses import RedirectResponse
+from typing import Optional
+
 from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import RedirectResponse
 
 from preprocess import load_index
 from retrieval.search import search
@@ -12,7 +15,13 @@ DB_PATH = ROOT / "data" / "books.sqlite"
 
 app = FastAPI(title="Khmer Book Search")
 
-index = load_index()  
+index = load_index()  # load Srey's index once, when the server starts
+
+
+def connect():
+    conn = sqlite3.connect(f"{DB_PATH.as_uri()}?mode=ro", uri=True)  # read-only
+    conn.row_factory = sqlite3.Row
+    return conn
 
 
 def get_books(ids):
@@ -20,8 +29,7 @@ def get_books(ids):
     if not ids:
         return {}
     marks = ",".join("?" * len(ids))
-    conn = sqlite3.connect(f"{DB_PATH.as_uri()}?mode=ro", uri=True)  # read-only
-    conn.row_factory = sqlite3.Row
+    conn = connect()
     try:
         rows = conn.execute(f"SELECT * FROM books WHERE book_id IN ({marks})", ids).fetchall()
     finally:
@@ -36,23 +44,75 @@ def clean(book):
     return book
 
 
+def load_filter_table():
+    """Small in-memory table: book_id -> language, category, grades. Used to filter ranked results."""
+    conn = connect()
+    try:
+        rows = conn.execute("SELECT book_id, language, category_en, grade FROM books").fetchall()
+    finally:
+        conn.close()
+    table = {}
+    for row in rows:
+        grades = {g.strip() for g in (row["grade"] or "").split("|") if g.strip()}
+        table[row["book_id"]] = {"language": row["language"], "category": row["category_en"], "grades": grades}
+    return table
+
+
+FILTER_TABLE = load_filter_table()
+
+
+def matches(book_id, language, category, grade):
+    info = FILTER_TABLE.get(book_id)
+    if info is None:
+        return False
+    if language and info["language"] != language:
+        return False
+    if category and info["category"] != category:
+        return False
+    if grade and grade not in info["grades"]:   # "7 | 8 | 9" matches 7, 8 or 9
+        return False
+    return True
+
+
 @app.get("/api/health")
 def health():
     return {"status": "ok", "books_indexed": index.document_count}
 
 
 @app.get("/api/search")
-def search_books(q: str = Query(..., min_length=1), top_k: int = 10):
-    ranked = search(q, index, top_k=top_k, expand=False)    #wait punlue to push the biligual.py to replace the expand
-    books = get_books([book_id for book_id, _ in ranked])   # SQLite: {id: book}
+def search_books(
+    q: str = Query(..., min_length=1, max_length=200),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=50),
+    language: Optional[str] = None,
+    category: Optional[str] = None,
+    grade: Optional[str] = None,
+):
+    ranked = search(q, index, top_k=index.document_count, expand=False)
+    # keep only books that match the filters (order is unchanged)
+    ranked = [(book_id, score) for book_id, score in ranked if matches(book_id, language, category, grade)]
+    # cut out the requested page
+    total = len(ranked)
+    start = (page - 1) * page_size
+    page_items = ranked[start:start + page_size]
+    # details from SQLite for this page only
+    books = get_books([book_id for book_id, _ in page_items])
 
     items = []
-    for rank, (book_id, score) in enumerate(ranked, start=1):  
+    for rank, (book_id, score) in enumerate(page_items, start=start + 1):
         book = books.get(book_id)
         if book is None:
             continue
         items.append({"rank": rank, "score": round(score, 3), "book": clean(book)})
-    return {"query": q, "results": items}
+
+    return {
+        "query": q,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": math.ceil(total / page_size),
+        "results": items,
+    }
 
 
 @app.get("/api/books/{book_id}")
@@ -61,6 +121,7 @@ def book_detail(book_id: str):
     if book is None:
         raise HTTPException(status_code=404, detail="Book not found")
     return clean(book)
+
 
 def pdf_url_for(book_id):
     """Find a book's PDF address in the database. Never uses addresses typed by the visitor."""

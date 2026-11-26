@@ -13,30 +13,34 @@ const GRADE_LABELS = {
 const gradeLabel = (g) => GRADE_LABELS[g] || `Grade ${g}`
 
 function BookCard({ item }) {
-  const { book, rank } = item
+  const { book } = item
   const grades = book.grade
     ? book.grade.split('|').map((g) => gradeLabel(g.trim())).join(', ')
     : null
 
   return (
     <article className="card">
-      {book.thumbnail_url && (
-        <img
-          className="cover"
-          src={book.thumbnail_url}
-          alt=""
-          loading="lazy"
-          onError={(e) => { e.currentTarget.style.display = 'none' }}
-        />
-      )}
+      <div className="cover-wrap">
+        {book.thumbnail_url ? (
+          <img
+            className="cover"
+            src={book.thumbnail_url}
+            alt=""
+            loading="lazy"
+            onError={(e) => { e.currentTarget.style.display = 'none' }}
+          />
+        ) : (
+          <div className="cover placeholder">No cover</div>
+        )}
+      </div>
+
       <div className="info">
-        <p className="rank">#{rank}</p>
-        <h3>{book.title}</h3>
-        <p className="meta">
-          {LANGUAGE_LABELS[book.language] || book.language}
-          {book.category_en && ` · ${book.category_en}`}
-          {grades && ` · ${grades}`}
-        </p>
+        <h3 title={book.title}>{book.title}</h3>
+        <div className="badges">
+          <span className="badge">{LANGUAGE_LABELS[book.language] || book.language}</span>
+          {book.category_en && <span className="badge">{book.category_en}</span>}
+          {grades && <span className="badge">{grades}</span>}
+        </div>
         <p className="meta">
           {book.views.toLocaleString()} views · {book.downloads.toLocaleString()} downloads
         </p>
@@ -46,7 +50,9 @@ function BookCard({ item }) {
               <a href={`/api/books/${book.book_id}/pdf/view`} target="_blank" rel="noreferrer">
                 View PDF
               </a>
-              <a href={`/api/books/${book.book_id}/pdf/download`}>Download</a>
+              <a className="secondary" href={`/api/books/${book.book_id}/pdf/download`}>
+                Download
+              </a>
             </>
           ) : (
             <span className="meta">PDF not available</span>
@@ -62,35 +68,42 @@ function App() {
   const [language, setLanguage] = useState('')
   const [category, setCategory] = useState('')
   const [grade, setGrade] = useState('')
+  const [sort, setSort] = useState('popular')
   const [options, setOptions] = useState({ languages: [], categories: [], grades: [] })
 
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
 
-  // load the dropdown options once, when the page opens
+  // when the page opens: load the filter options and the first books
   useEffect(() => {
     fetch('/api/filters')
       .then((res) => res.json())
       .then(setOptions)
       .catch(() => setError('Could not load filters.'))
+    runSearch(1)
   }, [])
 
-  async function handleSearch(event) {
-    event.preventDefault()
-    if (!query.trim()) return
+  // With a search word -> /api/search (ranked by the IR engine).
+  // Without one -> /api/browse (most popular or newest books).
+  async function runSearch(page = 1, overrides = {}) {
+    const f = { query, language, category, grade, sort, ...overrides }
+    const searching = f.query.trim() !== ''
 
-    const params = new URLSearchParams({ q: query })
-    if (language) params.set('language', language)
-    if (category) params.set('category', category)
-    if (grade) params.set('grade', grade)
+    const params = new URLSearchParams({ page })
+    if (searching) params.set('q', f.query)
+    else params.set('sort', f.sort)
+    if (f.language) params.set('language', f.language)
+    if (f.category) params.set('category', f.category)
+    if (f.grade) params.set('grade', f.grade)
 
     setLoading(true)
     setError('')
     try {
-      const res = await fetch(`/api/search?${params}`)
-      if (!res.ok) throw new Error('Search failed')
+      const res = await fetch(`${searching ? '/api/search' : '/api/browse'}?${params}`)
+      if (!res.ok) throw new Error('Request failed')
       setData(await res.json())
+      window.scrollTo({ top: 0 })
     } catch (err) {
       setError('Something went wrong. Please try again.')
     } finally {
@@ -98,62 +111,151 @@ function App() {
     }
   }
 
+  function handleSearch(event) {
+    event.preventDefault()
+    runSearch(1)
+  }
+
+  function chooseCategory(value) {
+    setCategory(value)
+    runSearch(1, { category: value })
+  }
+
+  function chooseLanguage(value) {
+    setLanguage(value)
+    runSearch(1, { language: value })
+  }
+
+  function chooseGrade(value) {
+    setGrade(value)
+    runSearch(1, { grade: value })
+  }
+
+  function chooseSort(value) {
+    setSort(value)
+    runSearch(1, { sort: value })
+  }
+
+  const browsing = data && data.query === ''
+
   return (
-    <div>
-      <h1>Khmer Book Search</h1>
+    <>
+      <nav className="topbar">
+        <div className="container">
+          <span className="logo">Book Search</span>
+        </div>
+      </nav>
 
-      <form onSubmit={handleSearch}>
-        <input
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Search books..."
-        />
-        <button type="submit">Search</button>
+      <header className="hero">
+        <div className="container">
+          <h1>Find your next book</h1>
+          <p>Search Sala Digital educational books by title, subject or grade</p>
 
-        <div>
-          <select value={language} onChange={(e) => setLanguage(e.target.value)}>
-            <option value="">All languages</option>
-            {options.languages.map((l) => (
-              <option key={l} value={l}>{LANGUAGE_LABELS[l] || l}</option>
-            ))}
-          </select>
+          <form onSubmit={handleSearch} className="searchbar">
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Search books... e.g. គណិតវិទ្យា ថ្នាក់ទី ១២"
+            />
+            <button type="submit">Search</button>
+          </form>
+        </div>
+      </header>
 
-          <select value={category} onChange={(e) => setCategory(e.target.value)}>
-            <option value="">All subjects</option>
+      <main className="container">
+        <div className="toolbar">
+          <div className="chips">
+            <button
+              className={`chip ${category === '' ? 'active' : ''}`}
+              onClick={() => chooseCategory('')}
+            >
+              All subjects
+            </button>
             {options.categories.map((c) => (
-              <option key={c} value={c}>{c}</option>
+              <button
+                key={c}
+                className={`chip ${category === c ? 'active' : ''}`}
+                onClick={() => chooseCategory(c)}
+              >
+                {c}
+              </button>
             ))}
-          </select>
+          </div>
 
-          <select value={grade} onChange={(e) => setGrade(e.target.value)}>
-            <option value="">All grades</option>
-            {options.grades.map((g) => (
-              <option key={g} value={g}>{gradeLabel(g)}</option>
-            ))}
-          </select>
+          <div className="filters">
+            <select value={language} onChange={(e) => chooseLanguage(e.target.value)}>
+              <option value="">All languages</option>
+              {options.languages.map((l) => (
+                <option key={l} value={l}>{LANGUAGE_LABELS[l] || l}</option>
+              ))}
+            </select>
+
+            <select value={grade} onChange={(e) => chooseGrade(e.target.value)}>
+              <option value="">All grades</option>
+              {options.grades.map((g) => (
+                <option key={g} value={g}>{gradeLabel(g)}</option>
+              ))}
+            </select>
+          </div>
         </div>
-      </form>
 
-      {loading && <p>Searching...</p>}
-      {error && <p>{error}</p>}
+        {loading && <p className="notice">Loading...</p>}
+        {error && <p className="notice">{error}</p>}
 
-      {data && (
-        <div>
-          {data.total === 0 ? (
-            <p>No books found. Try different words or remove a filter.</p>
-          ) : (
-            <p>{data.total} books found</p>
-          )}
-          <ul>
-              <div className="results">
-                {data.results.map((item) => (
-                  <BookCard key={item.book.book_id} item={item} />
-                ))}
+        {data && (
+          <>
+            {browsing ? (
+              <div className="section-head">
+                <h2>{sort === 'new' ? 'Newest books' : 'Popular books'}</h2>
+                <div className="sorts">
+                  <button
+                    className={`chip ${sort === 'popular' ? 'active' : ''}`}
+                    onClick={() => chooseSort('popular')}
+                  >
+                    Popular
+                  </button>
+                  <button
+                    className={`chip ${sort === 'new' ? 'active' : ''}`}
+                    onClick={() => chooseSort('new')}
+                  >
+                    Newest
+                  </button>
+                </div>
               </div>
-          </ul>
-        </div>
-      )}
-    </div>
+            ) : data.total === 0 ? (
+              <p className="notice">No books found. Try different words or remove a filter.</p>
+            ) : (
+              <p className="count">{data.total.toLocaleString()} books found</p>
+            )}
+
+            {browsing && data.total === 0 && (
+              <p className="notice">No books match these filters.</p>
+            )}
+
+            <div className="results">
+              {data.results.map((item) => (
+                <BookCard key={item.book.book_id} item={item} />
+              ))}
+            </div>
+
+            {data.total_pages > 1 && (
+              <div className="pager">
+                <button onClick={() => runSearch(data.page - 1)} disabled={data.page <= 1}>
+                  Previous
+                </button>
+                <span>Page {data.page} of {data.total_pages}</span>
+                <button
+                  onClick={() => runSearch(data.page + 1)}
+                  disabled={data.page >= data.total_pages}
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </>
   )
 }
 

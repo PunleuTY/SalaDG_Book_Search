@@ -1,10 +1,10 @@
 import json
 import math
 import sqlite3
-import httpx
 from pathlib import Path
 from typing import Optional
 
+import httpx
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import RedirectResponse, StreamingResponse
 
@@ -46,20 +46,32 @@ def clean(book):
 
 
 def load_filter_table():
-    """Small in-memory table: book_id -> language, category, grades. Used to filter ranked results."""
+    """Small in-memory table used to filter results and to order the browse list."""
     conn = connect()
     try:
-        rows = conn.execute("SELECT book_id, language, category_en, grade FROM books").fetchall()
+        rows = conn.execute(
+            "SELECT book_id, language, category_en, grade, views, created_at FROM books"
+        ).fetchall()
     finally:
         conn.close()
     table = {}
     for row in rows:
         grades = {g.strip() for g in (row["grade"] or "").split("|") if g.strip()}
-        table[row["book_id"]] = {"language": row["language"], "category": row["category_en"], "grades": grades}
+        table[row["book_id"]] = {
+            "language": row["language"],
+            "category": row["category_en"],
+            "grades": grades,
+            "views": row["views"] or 0,
+            "created_at": row["created_at"] or "",
+        }
     return table
 
 
 FILTER_TABLE = load_filter_table()
+
+# Browse orders (no search word): built once at startup
+POPULAR_ORDER = sorted(FILTER_TABLE, key=lambda b: FILTER_TABLE[b]["views"], reverse=True)
+NEWEST_ORDER = sorted(FILTER_TABLE, key=lambda b: FILTER_TABLE[b]["created_at"], reverse=True)
 
 
 def matches(book_id, language, category, grade):
@@ -80,6 +92,58 @@ def health():
     return {"status": "ok", "books_indexed": index.document_count}
 
 
+@app.get("/api/filters")
+def filter_options():
+    """Values for the website's dropdown menus, read from the real data."""
+    languages = set()
+    categories = set()
+    grades = set()
+    for info in FILTER_TABLE.values():
+        if info["language"]:
+            languages.add(info["language"])
+        if info["category"]:
+            categories.add(info["category"])
+        grades.update(info["grades"])
+
+    def grade_order(g):
+        # numbers first (1, 2, ... 12), then words like "bachelor"
+        return (0, int(g), "") if g.isdigit() else (1, 0, g)
+
+    return {
+        "languages": sorted(languages),
+        "categories": sorted(categories),
+        "grades": sorted(grades, key=grade_order),
+    }
+
+
+def make_page(query, ids_with_scores, page, page_size):
+    """Cut one page out of an ordered list and attach book details from SQLite."""
+    total = len(ids_with_scores)
+    start = (page - 1) * page_size
+    page_items = ids_with_scores[start:start + page_size]
+    books = get_books([book_id for book_id, _ in page_items])
+
+    items = []
+    for position, (book_id, score) in enumerate(page_items, start=start + 1):
+        book = books.get(book_id)
+        if book is None:
+            continue
+        items.append({
+            "rank": position,
+            "score": None if score is None else round(score, 3),
+            "book": clean(book),
+        })
+
+    return {
+        "query": query,
+        "total": total,
+        "page": page,
+        "page_size": page_size,
+        "total_pages": math.ceil(total / page_size),
+        "results": items,
+    }
+
+
 @app.get("/api/search")
 def search_books(
     q: str = Query(..., min_length=1, max_length=200),
@@ -89,31 +153,27 @@ def search_books(
     category: Optional[str] = None,
     grade: Optional[str] = None,
 ):
+    # 1. all ranked results from Ty's engine
     ranked = search(q, index, top_k=index.document_count, expand=False)
-    # keep only books that match the filters (order is unchanged)
-    ranked = [(book_id, score) for book_id, score in ranked if matches(book_id, language, category, grade)]
-    # cut out the requested page
-    total = len(ranked)
-    start = (page - 1) * page_size
-    page_items = ranked[start:start + page_size]
-    # details from SQLite for this page only
-    books = get_books([book_id for book_id, _ in page_items])
+    # 2. keep only books that match the filters (order is unchanged)
+    ranked = [(b, s) for b, s in ranked if matches(b, language, category, grade)]
+    # 3 + 4. cut out the page and fetch its details
+    return make_page(q, ranked, page, page_size)
 
-    items = []
-    for rank, (book_id, score) in enumerate(page_items, start=start + 1):
-        book = books.get(book_id)
-        if book is None:
-            continue
-        items.append({"rank": rank, "score": round(score, 3), "book": clean(book)})
 
-    return {
-        "query": q,
-        "total": total,
-        "page": page,
-        "page_size": page_size,
-        "total_pages": math.ceil(total / page_size),
-        "results": items,
-    }
+@app.get("/api/browse")
+def browse_books(
+    sort: str = Query("popular", pattern="^(popular|new)$"),
+    page: int = Query(1, ge=1),
+    page_size: int = Query(10, ge=1, le=50),
+    language: Optional[str] = None,
+    category: Optional[str] = None,
+    grade: Optional[str] = None,
+):
+    """List books with no search word, most popular or newest first."""
+    order = NEWEST_ORDER if sort == "new" else POPULAR_ORDER
+    ids = [(b, None) for b in order if matches(b, language, category, grade)]
+    return make_page("", ids, page, page_size)
 
 
 @app.get("/api/books/{book_id}")
@@ -164,29 +224,7 @@ def view_pdf(book_id: str):
         headers["Content-Length"] = upstream.headers["content-length"]
     return StreamingResponse(stream(), media_type="application/pdf", headers=headers)
 
+
 @app.get("/api/books/{book_id}/pdf/download")
 def download_pdf(book_id: str):
     return RedirectResponse(pdf_url_for(book_id), status_code=302)
-
-@app.get("/api/filters")
-def filter_options():
-    """Values for the website's dropdown menus, read from the real data."""
-    languages = set()
-    categories = set()
-    grades = set()
-    for info in FILTER_TABLE.values():
-        if info["language"]:
-            languages.add(info["language"])
-        if info["category"]:
-            categories.add(info["category"])
-        grades.update(info["grades"])
-
-    def grade_order(g):
-        # numbers first (1, 2, ... 12), then words like "bachelor"
-        return (0, int(g), "") if g.isdigit() else (1, 0, g)
-
-    return {
-        "languages": sorted(languages),
-        "categories": sorted(categories),
-        "grades": sorted(grades, key=grade_order),
-    }

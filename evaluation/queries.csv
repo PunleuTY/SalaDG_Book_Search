@@ -1,0 +1,7 @@
+query_id,query,category,intent
+Q001,គណិតវិទ្យា,khmer,Mathematics books regardless of grade or language
+Q002,Mathematics,english,Mathematics books regardless of grade or language
+Q003,គណិតវិទ្យាទី១២,kh_to_en,Grade 12 mathematics including English metadata
+Q004,Grade 12 Physics,en_to_kh,Grade 12 physics including Khmer metadata
+Q005,វិទ្យាសាស្ត្រថ្នាក់ទី៩,subject_grade,Grade 9 science
+Q006,គណិតវិទ្យា 12,variation,Grade 12 mathematics

@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-DICTIONARY_PATH = Path(__file__).resolve().parent / "data" / "bilingual_dictionary.json"
+DICTIONARY_PATH = Path(__file__).resolve().parent / "bilingual-data" / "bilingual_dictionary.json"
 
 # KhmerNLTK does not consistently keep subject compounds whole (e.g. it splits
 # "ភូមិវិទ្យា" into "ភូមិ"+"វិទ្យា"), so dictionary keys are limited to subjects

@@ -322,4 +322,4 @@ data/
 **/__pycache__
 
 # Test directories
-tests/
+#tests/

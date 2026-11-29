@@ -16,7 +16,7 @@ DB_PATH = ROOT / "data" / "books.sqlite"
 
 app = FastAPI(title="Khmer Book Search")
 
-index = load_index()  # load Srey's index once, when the server starts
+index = load_index()  
 
 
 def connect():
@@ -153,8 +153,7 @@ def search_books(
     category: Optional[str] = None,
     grade: Optional[str] = None,
 ):
-    # 1. all ranked results from Ty's engine
-    ranked = search(q, index, top_k=index.document_count, expand=False)
+    ranked = search(q, index, top_k=index.document_count, expand=True)
     # 2. keep only books that match the filters (order is unchanged)
     ranked = [(b, s) for b, s in ranked if matches(b, language, category, grade)]
     # 3 + 4. cut out the page and fetch its details

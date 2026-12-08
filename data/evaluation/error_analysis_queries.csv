@@ -1,0 +1,19 @@
+﻿query_id,query,intent,experiment,original_tokens,expanded_tokens,returned_top20,known_highly_relevant,precision,recall,f1,ap,ndcg,judged_fraction
+Q036,Grade 7 Mathematics,Grade 7 mathematics including Khmer metadata,bm25_False,"[""grade"", ""7"", ""mathematics""]",[],20,8,0.1,0.125,0.11111111111111112,0.025,0.09542948796300947,1.0
+Q036,Grade 7 Mathematics,Grade 7 mathematics including Khmer metadata,bm25_True,"[""grade"", ""7"", ""mathematics""]","[""math"", ""គណិតវិទ្យា""]",20,8,0.1,0.125,0.11111111111111112,0.041666666666666664,0.1233408239237002,1.0
+Q036,Grade 7 Mathematics,Grade 7 mathematics including Khmer metadata,bm25_k1_08,"[""grade"", ""7"", ""mathematics""]","[""math"", ""គណិតវិទ្យា""]",20,8,0.1,0.125,0.11111111111111112,0.125,0.2466816478474004,1.0
+Q035,Grade 12 Biology,Grade 12 biology including Khmer metadata,bm25_False,"[""grade"", ""12"", ""biology""]",[],20,21,0.1,0.047619047619047616,0.06451612903225806,0.005291005291005291,0.06625422345438904,1.0
+Q035,Grade 12 Biology,Grade 12 biology including Khmer metadata,bm25_True,"[""grade"", ""12"", ""biology""]","[""ជីវវិទ្យា""]",20,21,0.6,0.2857142857142857,0.3870967741935483,0.14096749811035525,0.47682620352203725,1.0
+Q035,Grade 12 Biology,Grade 12 biology including Khmer metadata,bm25_k1_08,"[""grade"", ""12"", ""biology""]","[""ជីវវិទ្យា""]",20,21,0.6,0.2857142857142857,0.3870967741935483,0.18223733938019654,0.6032621820619528,1.0
+Q033,ការបណ្តុះបណ្តាលគ្រូបង្រៀន,Teacher training and professional development resources in either language,bm25_False,"[""ការបណ្តុះបណ្តាល"", ""គ្រូបង្រៀន""]",[],20,23,0.1,0.043478260869565216,0.06060606060606061,0.043478260869565216,0.48006117753205346,1.0
+Q033,ការបណ្តុះបណ្តាលគ្រូបង្រៀន,Teacher training and professional development resources in either language,bm25_True,"[""ការបណ្តុះបណ្តាល"", ""គ្រូបង្រៀន""]",[],20,23,0.1,0.043478260869565216,0.06060606060606061,0.043478260869565216,0.48006117753205346,1.0
+Q033,ការបណ្តុះបណ្តាលគ្រូបង្រៀន,Teacher training and professional development resources in either language,bm25_k1_08,"[""ការបណ្តុះបណ្តាល"", ""គ្រូបង្រៀន""]",[],20,23,0.1,0.043478260869565216,0.06060606060606061,0.043478260869565216,0.48006117753205346,1.0
+Q005,វិទ្យាសាស្ត្រថ្នាក់ទី៩,Grade 9 science,bm25_False,"[""វិទ្យាសាស្ត្រ"", ""ថ្នាក់"", ""ទី"", ""9""]",[],20,2,0.0,0.0,0.0,0.0,0.5821032065260975,1.0
+Q005,វិទ្យាសាស្ត្រថ្នាក់ទី៩,Grade 9 science,bm25_True,"[""វិទ្យាសាស្ត្រ"", ""ថ្នាក់"", ""ទី"", ""9""]","[""science""]",20,2,0.0,0.0,0.0,0.0,0.5821032065260975,1.0
+Q005,វិទ្យាសាស្ត្រថ្នាក់ទី៩,Grade 9 science,bm25_k1_08,"[""វិទ្យាសាស្ត្រ"", ""ថ្នាក់"", ""ទី"", ""9""]","[""science""]",20,2,0.0,0.0,0.0,0.0,0.5821032065260975,1.0
+Q003,គណិតវិទ្យាទី១២,Grade 12 mathematics resources including English-title metadata,bm25_False,"[""គណិតវិទ្យា"", ""ទី"", ""12""]",[],20,40,1.0,0.25,0.4,0.25,1.0,1.0
+Q003,គណិតវិទ្យាទី១២,Grade 12 mathematics resources including English-title metadata,bm25_True,"[""គណិតវិទ្យា"", ""ទី"", ""12""]","[""math"", ""mathematics""]",20,40,1.0,0.25,0.4,0.25,1.0,1.0
+Q003,គណិតវិទ្យាទី១២,Grade 12 mathematics resources including English-title metadata,bm25_k1_08,"[""គណិតវិទ្យា"", ""ទី"", ""12""]","[""math"", ""mathematics""]",20,40,1.0,0.25,0.4,0.25,1.0,1.0
+Q050,zzqv987xyz,Unrelated synthetic string expected to have no relevant books,bm25_False,"[""zzqv"", ""987"", ""xyz""]",[],0,0,0.0,0.0,0.0,0.0,0.0,1.0
+Q050,zzqv987xyz,Unrelated synthetic string expected to have no relevant books,bm25_True,"[""zzqv"", ""987"", ""xyz""]",[],0,0,0.0,0.0,0.0,0.0,0.0,1.0
+Q050,zzqv987xyz,Unrelated synthetic string expected to have no relevant books,bm25_k1_08,"[""zzqv"", ""987"", ""xyz""]",[],0,0,0.0,0.0,0.0,0.0,0.0,1.0

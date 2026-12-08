@@ -1,4 +1,3 @@
-"""IR metrics: strict binary relevance (2), graded NDCG (0–2)."""
 from math import log2
 
 

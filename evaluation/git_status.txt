@@ -1,0 +1,12 @@
+﻿ M evaluation/metrics.py
+ M evaluation/qrels.csv
+ M evaluation/queries.csv
+?? evaluation/RESULTS.md
+?? evaluation/REVIEW_GUIDE.md
+?? evaluation/diagnose_queries.py
+?? evaluation/environment.txt
+?? evaluation/git_commit.txt
+?? evaluation/python_version.txt
+?? evaluation/queries.backup.csv
+?? evaluation/report_results.py
+?? evaluation/review_tools.py

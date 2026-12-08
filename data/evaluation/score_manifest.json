@@ -1,0 +1,85 @@
+{
+  "corpus": "51faef6e88630240a50fb5c72e307bc069ad7792c59cc3b33340a456ec1719d1",
+  "queries": "3084a1358c40ecbd75bc843d2826f36402a7e77750155fdee8e69f59c2a347f2",
+  "index": {
+    "document_stats.json": "c5a6b8aa25f4fae09f98c34ea90fea4cc9a0d3321bdd7af789e73162db8ce530",
+    "inverted_index.json": "706509e4e05c6b56dd12f60318ed1e62690d32632116ad8940c8be5345920c1d",
+    "vocabulary.json": "3f737230bea90819f18ede5286496a460b2f92cfc6bb1e093796110a645eaad7"
+  },
+  "configs": [
+    [
+      "tfidf_False",
+      "tfidf",
+      false,
+      {}
+    ],
+    [
+      "tfidf_True",
+      "tfidf",
+      true,
+      {}
+    ],
+    [
+      "bm25_False",
+      "bm25",
+      false,
+      {}
+    ],
+    [
+      "bm25_True",
+      "bm25",
+      true,
+      {}
+    ],
+    [
+      "tfidf_weighted",
+      "tfidf",
+      true,
+      {
+        "field_weights": {
+          "title": 3,
+          "category_title_kh": 2,
+          "category_title_en": 2,
+          "subcategories_kh": 1.5,
+          "subcategories_en": 1.5,
+          "tags": 1
+        }
+      }
+    ],
+    [
+      "bm25_weighted",
+      "bm25",
+      true,
+      {
+        "field_weights": {
+          "title": 3,
+          "category_title_kh": 2,
+          "category_title_en": 2,
+          "subcategories_kh": 1.5,
+          "subcategories_en": 1.5,
+          "tags": 1
+        }
+      }
+    ],
+    [
+      "bm25_b0",
+      "bm25",
+      true,
+      {
+        "b": 0
+      }
+    ],
+    [
+      "bm25_k1_08",
+      "bm25",
+      true,
+      {
+        "k1": 0.8
+      }
+    ]
+  ],
+  "pool_depth": 20,
+  "pythonhashseed": "0",
+  "threshold": 2,
+  "qrels": "57f5f722878bffb29aaf8728d5fab6775b0808dc822fe72845c967ef97beba5d"
+}

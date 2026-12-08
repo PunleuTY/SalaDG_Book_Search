@@ -1,7 +1,51 @@
 query_id,query,category,intent
 Q001,គណិតវិទ្យា,khmer,Mathematics books regardless of grade or language
-Q002,Mathematics,english,Mathematics books regardless of grade or language
-Q003,គណិតវិទ្យាទី១២,kh_to_en,Grade 12 mathematics including English metadata
+Q002,Mathematics,english,Mathematics learning and teaching resources at any grade
+Q003,គណិតវិទ្យាទី១២,kh_to_en,Grade 12 mathematics resources including English-title metadata
 Q004,Grade 12 Physics,en_to_kh,Grade 12 physics including Khmer metadata
 Q005,វិទ្យាសាស្ត្រថ្នាក់ទី៩,subject_grade,Grade 9 science
 Q006,គណិតវិទ្យា 12,variation,Grade 12 mathematics
+Q007,រូបវិទ្យា,khmer,Physics resources
+Q008,ភូមិវិទ្យា,khmer,Geography learning and teaching resources
+Q009,បំណិនជីវិត,khmer,Practical life skills learning and teaching resources
+Q010,ប្រវត្តិវិទ្យា,khmer,History resources
+Q011,ភាសាខ្មែរ,khmer,Khmer language learning resources
+Q012,បរិស្ថាន,khmer,Environmental education and environmental issues
+Q013,កសិកម្ម,khmer,Agriculture resources
+Q014,កុំព្យូទ័រ,khmer,Computer fundamentals and computer literacy resources
+Q015,អក្ខរកម្មឌីជីថល,khmer,Digital literacy resources
+Q016,Physics,english,Physics resources
+Q017,Chemistry,english,Chemistry resources
+Q018,Biology,english,Biology resources
+Q019,English grammar,english,English grammar learning resources
+Q020,Early childhood education,english,Early childhood education and teaching resources
+Q021,Computer networking,english,Computer networking learning resources
+Q022,Chicken raising,english,Poultry raising and chicken husbandry learning resources
+Q023,Digital Literacy,english,Digital literacy resources
+Q024,Constitutional law,english,Constitutional law learning and reference resources
+Q025,គណិតវិទ្យាអូឡាំព្យាដ,kh_to_en,Mathematical olympiad problems and preparation resources in either language
+Q026,សៀវភៅរូបវិទ្យា,kh_to_en,Physics resources including English metadata
+Q027,សៀវភៅគីមីវិទ្យា,kh_to_en,Chemistry resources including English metadata
+Q028,សៀវភៅជីវវិទ្យា,kh_to_en,Biology resources including English metadata
+Q029,ប្រវត្តិសាស្ត្រ,kh_to_en,History learning and reference resources in either language
+Q030,វិទ្យាសាស្ត្រ ពិសោធន៍,kh_to_en,Science experiment resources including English metadata
+Q031,ភាសាអង់គ្លេស ថ្នាក់ទី៨,kh_to_en,Grade 8 English learning resources including English metadata
+Q032,ភាសាអង់គ្លេស ថ្នាក់ទី១២,kh_to_en,Grade 12 English learning resources including English metadata
+Q033,ការបណ្តុះបណ្តាលគ្រូបង្រៀន,kh_to_en,Teacher training and professional development resources in either language
+Q034,Grade 9 Chemistry,en_to_kh,Grade 9 chemistry including Khmer metadata
+Q035,Grade 12 Biology,en_to_kh,Grade 12 biology including Khmer metadata
+Q036,Grade 7 Mathematics,en_to_kh,Grade 7 mathematics including Khmer metadata
+Q037,Grade 10 History,en_to_kh,Grade 10 history including Khmer metadata
+Q038,គណិតវិទ្យាថ្នាក់ទី៣,subject_grade,Grade 3 mathematics
+Q039,រូបវិទ្យាថ្នាក់ទី៧,subject_grade,Grade 7 physics
+Q040,គីមីវិទ្យាថ្នាក់ទី១០,subject_grade,Grade 10 chemistry
+Q041,ភូមិវិទ្យាថ្នាក់ទី៧,subject_grade,Grade 7 geography learning and teaching resources
+Q042,ភាសាខ្មែរថ្នាក់ទី៧,subject_grade,Grade 7 Khmer language
+Q043,បំណិនជីវិតថ្នាក់ទី៨,subject_grade,Grade 8 life skills resources including multi-grade materials
+Q044,រូបវិទ្យាថ្នាក់ទី៨,subject_grade,Grade 8 physics
+Q045,គីមីវិទ្យាថ្នាក់ទី១២,subject_grade,Grade 12 chemistry
+Q046,ជីវវិទ្យាថ្នាក់ទី៩,subject_grade,Grade 9 biology
+Q047,គណិតវិទ្យា ថ្នាក់ទី ១២,variation,Grade 12 mathematics with spacing variation
+Q048,PHYSICS Grade12,variation,Grade 12 physics with case and spacing variation
+Q049,គីមីវិទ្យា ទី៩,variation,Grade 9 chemistry with abbreviated grade
+Q050,zzqv987xyz,variation,Unrelated synthetic string expected to have no relevant books

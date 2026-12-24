@@ -7,7 +7,7 @@ from .stopwords import filter_stopwords
 from .tokenize import tokenize_text
 
 FIELDS = ("title", "category_title_kh", "category_title_en",
-          "subcategories_kh", "subcategories_en", "tags")
+          "subcategories_kh", "subcategories_en", "tags", "grade")
 DEFAULT_INPUT = GRADED_OUTPUT_FILE
 DEFAULT_OUTPUT = GRADED_OUTPUT_FILE.parent / "books_tokenized.jsonl"
 
@@ -25,10 +25,15 @@ def preprocess_record(record, remove_stopwords=False):
     fields = {}
     for field in FIELDS:
         value = record.get(field)
-        values = value if isinstance(value, list) else [value]
+        if field == "grade" and isinstance(value, str):
+            values = [value]
+        else:
+            values = value if isinstance(value, list) else [value]
         tokens = []
         for item in values:
             if isinstance(item, str):
+                if field == "grade" and item.strip().lower() == "unknown":
+                    continue
                 tokens.extend(preprocess_text(item, remove_stopwords))
         fields[field] = tokens
     return {"id": book_id, "tokens": fields}

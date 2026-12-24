@@ -6,5 +6,8 @@
   "ជីវវិទ្យា": ["biology"],
   "ភាសា": ["language"],
   "អក្សរសិល្ប៍": ["literature"],
-  "ប្រវត្តិ": ["history"]
+  "ប្រវត្តិ": ["history"],
+  "អង់គ្លេស": ["english"],
+  "អូឡាំព្យាដ": ["អូឡាំពិច", "olympiad", "olympic"],
+  "អូឡាំពិច": ["អូឡាំព្យាដ", "olympiad", "olympic"]
 }

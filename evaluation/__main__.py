@@ -9,13 +9,27 @@ from pathlib import Path
 from statistics import mean
 from .metrics import evaluate
 
-CONFIGS = [(f'{a}_{e}', a, e, {}) for a in ('tfidf', 'bm25') for e in (False, True)]
+CUTOFFS = (5, 10)
+
+
+def baseline(**extra):
+    return {'field_weights': {}, 'expansion_weight': 0.5, **extra}
+
+
+CONFIGS = [(f'{a}_{e}', a, e, baseline()) for a in ('tfidf', 'bm25') for e in (False, True)]
 WEIGHTS = {'title': 3, 'category_title_kh': 2, 'category_title_en': 2,
            'subcategories_kh': 1.5, 'subcategories_en': 1.5, 'tags': 1}
-CONFIGS += [('tfidf_weighted', 'tfidf', True, {'field_weights': WEIGHTS}),
-            ('bm25_weighted', 'bm25', True, {'field_weights': WEIGHTS}),
-            ('bm25_b0', 'bm25', True, {'b': 0}),
-            ('bm25_k1_08', 'bm25', True, {'k1': 0.8})]
+FINAL_WEIGHTS = {'title': 2.0, 'category_title_kh': 1.5, 'category_title_en': 1.5,
+                 'subcategories_kh': 1.2, 'subcategories_en': 1.2, 'tags': 1.0, 'grade': 2.5}
+CONFIGS += [
+    ('tfidf_weighted', 'tfidf', True, baseline(field_weights=WEIGHTS)),
+    ('bm25_weighted', 'bm25', True, baseline(field_weights=WEIGHTS)),
+    ('bm25_b0', 'bm25', True, baseline(b=0)),
+    ('bm25_k1_08', 'bm25', True, baseline(k1=0.8)),
+    ('bm25_ew075', 'bm25', True, {'field_weights': {}, 'expansion_weight': 0.75}),
+    ('tfidf_improved', 'tfidf', True, {'field_weights': FINAL_WEIGHTS, 'expansion_weight': 0.75}),
+    ('bm25_improved', 'bm25', True, {'field_weights': FINAL_WEIGHTS, 'expansion_weight': 0.75}),
+]
 
 
 def read_csv(path):
@@ -45,6 +59,8 @@ def main():
     p.add_argument('--out', type=Path, default=Path('data/evaluation'))
     p.add_argument('--index-dir', type=Path)
     p.add_argument('--threshold', type=int, choices=[1,2], default=2)
+    p.add_argument('--frozen-qrels', action='store_true',
+                   help='Score against frozen qrels even if new configurations retrieve unjudged candidates')
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     books = {}
@@ -74,14 +90,15 @@ def main():
         raise ValueError('Queries require unique IDs, query and intent')
     manifest = {'corpus': digest(args.corpus), 'queries': digest(args.queries), 'index': {f.name:digest(f) for f in sorted(index_dir.glob('*.json'))}, 'configs': CONFIGS, 'pool_depth':20, 'pythonhashseed': os.getenv('PYTHONHASHSEED')}
     manifest = json.loads(json.dumps(manifest))
-    if args.stage == 'score':
-        if json.loads((args.out/'manifest.json').read_text(encoding='utf-8')) != manifest:
+    if args.stage == 'score' and not args.frozen_qrels:
+        if not (args.out/'manifest.json').exists() or json.loads((args.out/'manifest.json').read_text(encoding='utf-8')) != manifest:
             raise ValueError('Snapshot/config changed since pooling')
     runs = []
     pools = defaultdict(set)
+    depth = 20 if args.stage == 'pool' else max(CUTOFFS)
     for q in queries:
         for name, algo, expand, kwargs in CONFIGS:
-            ranked = search(q['query'], index, algorithm=algo, expand=expand, top_k=20, **kwargs)
+            ranked = search(q['query'], index, algorithm=algo, expand=expand, top_k=depth, **kwargs)
             docs = [doc for doc, _ in ranked]
             runs.append((q, name, docs))
             pools[q['query_id']].update(docs)
@@ -100,17 +117,19 @@ def main():
     judgments = defaultdict(dict)
     for row in read_csv(args.qrels):
         q,doc = row['query_id'],row['book_id']
-        if q not in ids or doc not in books or doc in judgments[q] or row['relevance'] not in ('0','1','2'):
+        if q not in ids or doc in judgments[q] or row['relevance'] not in ('0','1','2'):
             raise ValueError(f'Invalid or duplicate judgment: {q}, {doc}')
+        if doc not in books and not args.frozen_qrels:
+            raise ValueError(f'Judgment doc not in corpus: {q}, {doc}')
         judgments[q][doc] = int(row['relevance'])
     for q in ids:
-        if not pools[q] <= judgments[q].keys():
+        if not args.frozen_qrels and not pools[q] <= judgments[q].keys():
             raise ValueError(f'Unjudged pooled candidates for {q}')
         if not judgments[q]:
             raise ValueError(f'{q}: no judgments; manually inspect corpus and add candidates')
     rows = []
     for q,name,docs in runs:
-        for k in (5,10,20):
+        for k in CUTOFFS:
             rows.append(dict(experiment=name,query_id=q['query_id'],category=q['category'],k=k,**evaluate(docs,judgments[q['query_id']],k,args.threshold)))
     write_csv(args.out/'per_query.csv', rows)
     groups = defaultdict(list)

@@ -115,15 +115,21 @@ Two design decisions worth knowing before changing this file:
 ## Unified interface (`search.py`)
 
 ```python
-search(query, index, algorithm="bm25", field_weights=None, expand=True,
-       expansion_weight=0.5, top_k=10, **algorithm_kwargs)
+search(query, index, algorithm="bm25", field_weights=DEFAULT_FIELD_WEIGHTS,
+       expand=True, expansion_weight=0.75, top_k=10, **algorithm_kwargs)
 ```
+
+Defaults are the evaluated final configuration: BM25 with field weights
+`title=2.0`, Khmer/English category `1.5`, Khmer/English subcategory `1.2`,
+`grade=2.5`, and `tags=1.0`; `expansion_weight=0.75`. Pass
+`field_weights={}` and `expansion_weight=0.5` to reproduce the historical
+baseline behavior.
 
 1. Validates `algorithm` (`"tfidf"` or `"bm25"`), raising `ValueError` otherwise.
 2. Processes the query, scores it with the chosen algorithm.
 3. If `expand=True`, expands the query, scores the expanded terms *separately*
    through the same algorithm, and adds that result into the running score
-   multiplied by `expansion_weight` (default `0.5`) — so a document found only
+   multiplied by `expansion_weight` (default `0.75`) — so a document found only
    through translation can never outrank one matching the user's actual words. This
    is what the task spec means by not giving expanded terms equal importance.
 4. Sorts by score descending and returns the top `top_k` as `[(book_id, score), ...]`.
@@ -143,8 +149,8 @@ expansion, and the two improvements compound.
 
 The website uses `search_grouped()`. It treats equivalent terms (`mathematics`, `math`,
 `គណិតវិទ្យា`) as one BM25 term with a shared document frequency, and does the same for
-`grade` and `ថ្នាក់` when a grade number follows. Title and category matches weigh more.
-`search()` is unchanged, so the evaluation report remains reproducible.
+`grade` and `ថ្នាក់` when a grade number follows. It uses the same field weights as
+`search()`, which is unchanged so that the evaluation report remains reproducible.
 
 ## Boolean retrieval (`boolean.py`)
 
@@ -154,15 +160,18 @@ Malformed queries raise `BooleanQueryError`. No query expansion is applied.
 
 ## Known limitations
 
-- `FIELDS` indexed by `preprocess` covers title, category, subcategories, and tags —
-  it does not include `author`, `preparedBy`, or `organization`, even though the
-  project doc lists those as searchable. Field weighting here can only act on the
-  fields actually in the index.
-- The bilingual dictionary currently covers 8 subjects (math, science, physics,
-  chemistry, biology, language, literature, history). Geography was investigated and
-  excluded — see the segmentation note above.
-- The TF-IDF and BM25 comparison is in `evaluation/FINAL_EVALUATION_REPORT.md`. The
-  grouped ranking was added later; see `doc/2026-12-24-ranking-improvement.md`.
+- `FIELDS` indexed by `preprocess` covers title, category, subcategories, tags,
+  and grade — it does not include `author`, `preparedBy`, or `organization`, even
+  though the project doc lists those as searchable. Field weighting here can only
+  act on the fields actually in the index.
+- The bilingual dictionary contains curated subject mappings (mathematics, science,
+  physics, chemistry, biology, language, literature, history, English, and
+  Olympiad spelling variants). Geography was investigated and excluded — see the
+  segmentation note above.
+- Quantitative TF-IDF vs. BM25 and field-weighting experiments are recorded in
+  `evaluation/FINAL_EVALUATION_REPORT.md`; the defaults in `search.py` reflect the
+  selected BM25 field-weighted configuration. The results are same-query
+  exploratory comparisons on a frozen judged pool, not held-out validation.
 
 ## Tests
 

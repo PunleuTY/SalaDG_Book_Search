@@ -1,4 +1,4 @@
-"""Compare the application's grouped BM25 with the original BM25 + expansion.
+"""Compare the website's grouped BM25 with the baseline and improved BM25.
 
 Run from the project root: python -m evaluation.compare_grouped
 1. Human judgments: the 50 queries and qrels.csv. Unjudged books count as not relevant.
@@ -8,6 +8,7 @@ Run from the project root: python -m evaluation.compare_grouped
 """
 import json
 from collections import defaultdict
+from functools import partial
 from pathlib import Path
 from statistics import mean
 
@@ -47,7 +48,12 @@ def main():
     used = {normalize_text(q["query"]).replace(" ", "") for q in queries}
     extra = list(catalogue_queries(books, used))
 
-    for name, engine in (("BM25 + expansion", search), ("Grouped BM25", search_grouped)):
+    engines = {
+        "Baseline BM25 + expansion": partial(search, field_weights={}, expansion_weight=0.5),
+        "Improved BM25 (search)": search,
+        "Grouped BM25 (search_grouped)": search_grouped,
+    }
+    for name, engine in engines.items():
         rows, categories, unjudged = [], defaultdict(list), 0
         for q in queries:
             ranked = [book_id for book_id, _ in engine(q["query"], index, top_k=10)]

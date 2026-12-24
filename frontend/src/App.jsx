@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { LANGUAGE_LABELS, gradeLabel } from './labels'
 import BookPage from './BookPage'
+import PdfDialog from './PdfDialog'
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact' })
 
@@ -47,6 +48,7 @@ const BookIcon = () => (
 
 function BookCard({ item }) {
   const { book } = item
+  const [pdfOpen, setPdfOpen] = useState(false)
   const grades = book.grade
     ? book.grade.split('|').map((g) => gradeLabel(g.trim())).join(', ')
     : null
@@ -85,9 +87,9 @@ function BookCard({ item }) {
         <div className="actions">
           {book.pdf_url ? (
             <>
-              <a href={`/api/books/${book.book_id}/pdf/view`} target="_blank" rel="noreferrer">
+              <button type="button" onClick={() => setPdfOpen(true)}>
                 View PDF
-              </a>
+              </button>
               <a
                 className="icon-btn"
                 href={`/api/books/${book.book_id}/pdf/download`}
@@ -102,6 +104,7 @@ function BookCard({ item }) {
           )}
         </div>
       </div>
+      {pdfOpen && <PdfDialog book={book} onClose={() => setPdfOpen(false)} />}
     </article>
   )
 }

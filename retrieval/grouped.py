@@ -11,12 +11,6 @@ from collections import defaultdict
 from .bm25 import _idf_bm25, _weighted_tf
 from .expansion import expand_query
 
-# Same values as the "weighted" configurations in evaluation/__main__.py.
-FIELD_WEIGHTS = {
-    "title": 3, "category_title_kh": 2, "category_title_en": 2,
-    "subcategories_kh": 1.5, "subcategories_en": 1.5, "tags": 1,
-}
-
 GRADE_MARKERS = frozenset({"grade", "ថ្នាក់", "ទី"})
 GRADE_CONCEPT = {"grade": 1.0, "ថ្នាក់": 1.0}
 

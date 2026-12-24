@@ -33,7 +33,7 @@ books_graded.jsonl -> preprocess -> vocabulary.json, inverted_index.json, docume
                       process_query -> expand_query -> tfidf_score / bm25_score
 ```
 
-`search()` is the only function other components should call. Everything else in
+Other components should call only `search()`, `search_grouped()` and `boolean_search()`. Everything else in
 this package is an implementation detail behind it.
 
 ## Query processing (`query.py`)
@@ -139,6 +139,19 @@ content). BM25 alone moved it to rank 6. BM25 with expansion enabled moved it to
 normalization/saturation helps, but the real fix for cross-language misses is
 expansion, and the two improvements compound.
 
+## Application ranking (`grouped.py`, `search_grouped()`)
+
+The website uses `search_grouped()`. It treats equivalent terms (`mathematics`, `math`,
+`គណិតវិទ្យា`) as one BM25 term with a shared document frequency, and does the same for
+`grade` and `ថ្នាក់` when a grade number follows. Title and category matches weigh more.
+`search()` is unchanged, so the evaluation report remains reproducible.
+
+## Boolean retrieval (`boolean.py`)
+
+`boolean_search(query, index)` returns an unranked set of book IDs. It supports
+uppercase `AND`, `OR`, `NOT` and parentheses. Neighbouring words are joined with AND.
+Malformed queries raise `BooleanQueryError`. No query expansion is applied.
+
 ## Known limitations
 
 - `FIELDS` indexed by `preprocess` covers title, category, subcategories, and tags —
@@ -148,11 +161,8 @@ expansion, and the two improvements compound.
 - The bilingual dictionary currently covers 8 subjects (math, science, physics,
   chemistry, biology, language, literature, history). Geography was investigated and
   excluded — see the segmentation note above.
-- **The TF-IDF vs. BM25 comparison experiments (task deliverable 6) are not yet
-  run.** They depend on Sam's evaluation query set and relevance judgments (Task 4),
-  which do not exist in this repository yet. Everything documented above is
-  qualitatively verified against the real corpus with hand-picked examples, not a
-  quantitative evaluation across a representative query set.
+- The TF-IDF and BM25 comparison is in `evaluation/FINAL_EVALUATION_REPORT.md`. The
+  grouped ranking was added later; see `doc/2026-12-24-ranking-improvement.md`.
 
 ## Tests
 
@@ -160,6 +170,6 @@ expansion, and the two improvements compound.
 .venv/bin/python -m unittest discover -s retrieval/tests -t .
 ```
 
-36 tests across all five modules, using a small hand-verified 5-document fixture
+48 tests across all modules, using a small hand-verified 5-document fixture
 (`retrieval/tests/fixtures.py`) rather than the real corpus, so expected values are
 exact and the suite runs in about a second.

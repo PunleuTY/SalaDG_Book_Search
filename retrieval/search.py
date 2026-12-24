@@ -2,6 +2,7 @@ from .query import process_query
 from .expansion import expand_query
 from .tfidf import tfidf_score
 from .bm25 import bm25_score
+from .grouped import FIELD_WEIGHTS, build_concepts, grouped_bm25_score
 
 ALGORITHMS = {"tfidf": tfidf_score, "bm25": bm25_score}
 
@@ -38,3 +39,15 @@ def search(query, index, algorithm="bm25", field_weights=None, expand=True,
 
     ranked = sorted(scores.items(), key=lambda kv: kv[1], reverse=True)
     return ranked[:top_k]
+
+
+def search_grouped(query, index, expand=True, expansion_weight=0.5,
+                   field_weights=FIELD_WEIGHTS, top_k=10, **bm25_kwargs):
+    """Rank with concept-grouped, field-weighted BM25 (see grouped.py).
+
+    This is the application's default. search() is kept unchanged so that the
+    results in evaluation/FINAL_EVALUATION_REPORT.md stay reproducible.
+    """
+    concepts = build_concepts(process_query(query).tokens, expand, expansion_weight)
+    scores = grouped_bm25_score(concepts, index, field_weights=field_weights, **bm25_kwargs)
+    return sorted(scores.items(), key=lambda kv: (-kv[1], kv[0]))[:top_k]

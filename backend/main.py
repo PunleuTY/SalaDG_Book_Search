@@ -9,7 +9,7 @@ from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import RedirectResponse, StreamingResponse
 
 from preprocess import load_index
-from retrieval.search import search
+from retrieval import BooleanQueryError, boolean_search, search, search_grouped
 
 ROOT = Path(__file__).resolve().parents[1]
 DB_PATH = ROOT / "data" / "books.sqlite"
@@ -152,8 +152,22 @@ def search_books(
     language: Optional[str] = None,
     category: Optional[str] = None,
     grade: Optional[str] = None,
+    method: str = Query("bm25", pattern="^(bm25|tfidf|boolean)$"),
 ):
-    ranked = search(q, index, top_k=index.document_count, expand=True)
+    if not q.strip():
+        raise HTTPException(status_code=400, detail="Enter a search word")
+    # 1. find matching books with the chosen method
+    if method == "boolean":
+        try:
+            found = boolean_search(q, index)
+        except BooleanQueryError as error:
+            raise HTTPException(status_code=400, detail=str(error))
+        # Boolean results have no relevance score, so show the most viewed first
+        ranked = [(b, None) for b in POPULAR_ORDER if b in found]
+    elif method == "tfidf":
+        ranked = search(q, index, algorithm="tfidf", top_k=index.document_count)
+    else:
+        ranked = search_grouped(q, index, top_k=index.document_count)
     # 2. keep only books that match the filters (order is unchanged)
     ranked = [(b, s) for b, s in ranked if matches(b, language, category, grade)]
     # 3 + 4. cut out the page and fetch its details

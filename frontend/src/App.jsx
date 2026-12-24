@@ -6,6 +6,12 @@ const compact = new Intl.NumberFormat('en', { notation: 'compact' })
 
 const HINTS = ['គណិតវិទ្យា ថ្នាក់ទី ១២', 'Grade 12 Physics', 'ភាសាខ្មែរ']
 
+const METHODS = [
+  { id: 'bm25', label: 'BM25' },
+  { id: 'tfidf', label: 'TF-IDF' },
+  { id: 'boolean', label: 'Boolean' },
+]
+
 const iconProps = {
   width: 15,
   height: 15,
@@ -106,6 +112,7 @@ function SearchPage() {
   const [category, setCategory] = useState('')
   const [grade, setGrade] = useState('')
   const [sort, setSort] = useState('popular')
+  const [method, setMethod] = useState('bm25')
   const [options, setOptions] = useState({ languages: [], categories: [], grades: [] })
 
   const [data, setData] = useState(null)
@@ -124,12 +131,16 @@ function SearchPage() {
   // With a search word -> /api/search (ranked by the IR engine).
   // Without one -> /api/browse (most popular or newest books).
   async function runSearch(page = 1, overrides = {}) {
-    const f = { query, language, category, grade, sort, ...overrides }
+    const f = { query, language, category, grade, sort, method, ...overrides }
     const searching = f.query.trim() !== ''
 
     const params = new URLSearchParams({ page })
-    if (searching) params.set('q', f.query)
-    else params.set('sort', f.sort)
+    if (searching) {
+      params.set('q', f.query)
+      params.set('method', f.method)
+    } else {
+      params.set('sort', f.sort)
+    }
     if (f.language) params.set('language', f.language)
     if (f.category) params.set('category', f.category)
     if (f.grade) params.set('grade', f.grade)
@@ -138,6 +149,12 @@ function SearchPage() {
     setError('')
     try {
       const res = await fetch(`${searching ? '/api/search' : '/api/browse'}?${params}`)
+      if (res.status === 400) {
+        // the query itself is invalid, e.g. a missing parenthesis
+        setData(null)
+        setError((await res.json()).detail)
+        return
+      }
       if (!res.ok) throw new Error('Request failed')
       setData(await res.json())
       window.scrollTo({ top: 0 })
@@ -178,6 +195,11 @@ function SearchPage() {
     runSearch(1, { sort: value })
   }
 
+  function chooseMethod(value) {
+    setMethod(value)
+    if (query.trim() !== '') runSearch(1, { method: value })
+  }
+
   function clearFilters() {
     setCategory('')
     setLanguage('')
@@ -211,6 +233,22 @@ function SearchPage() {
             />
             <button type="submit">Search</button>
           </form>
+
+          <div className="hints" role="group" aria-label="Search method">
+            <span>Method:</span>
+            {METHODS.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                className={method === m.id ? 'active' : ''}
+                aria-pressed={method === m.id}
+                onClick={() => chooseMethod(m.id)}
+              >
+                {m.label}
+              </button>
+            ))}
+            {method === 'boolean' && <span>Use AND, OR, NOT and ( ) in capitals</span>}
+          </div>
 
           <div className="hints">
             <span>Try:</span>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { LANGUAGE_LABELS, gradesText } from './labels'
+import PdfDialog from './PdfDialog'
 
 function formatDate(value) {
   if (!value) return null
@@ -21,10 +22,12 @@ function Fact({ label, children }) {
 export default function BookPage({ bookId }) {
   const [book, setBook] = useState(null)
   const [error, setError] = useState('')
+  const [pdfOpen, setPdfOpen] = useState(false)
 
   useEffect(() => {
     setBook(null)
     setError('')
+    setPdfOpen(false)
     window.scrollTo({ top: 0 })
 
     fetch(`/api/books/${bookId}`)
@@ -98,9 +101,9 @@ export default function BookPage({ bookId }) {
               <div className="actions">
                 {book.pdf_url ? (
                   <>
-                    <a href={`/api/books/${book.book_id}/pdf/view`} target="_blank" rel="noreferrer">
+                    <button type="button" onClick={() => setPdfOpen(true)}>
                       View PDF
-                    </a>
+                    </button>
                     <a className="secondary" href={`/api/books/${book.book_id}/pdf/download`}>
                       Download
                     </a>
@@ -113,6 +116,7 @@ export default function BookPage({ bookId }) {
           </div>
         )}
       </main>
+      {book && pdfOpen && <PdfDialog book={book} onClose={() => setPdfOpen(false)} />}
     </>
   )
 }

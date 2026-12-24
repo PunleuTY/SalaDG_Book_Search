@@ -9,16 +9,22 @@ interface for viewing and downloading books.
 ## Problem
 
 Sala Digital hosts thousands of Khmer educational books, but finding a specific
-book by subject, grade, or title is difficult when:
+book by subject, grade, or topic is still difficult. Our investigation of the
+MoEyS Sala Digital portal ([sala.moeys.gov.kh](https://sala.moeys.gov.kh/))
+found that its search is basic and fixed: `លំហាត់គណិតវិទ្យាទី12` returns nothing
+even though grade 12 mathematics exercise books exist, while
+`គីមីវិទ្យាថ្នាក់ទី១០` returns grade 10 chemistry books but `គីមីវិទ្យាទី១០` returns
+nothing. Metadata is mixed between Khmer and English and formatted
+inconsistently, and full-text PDF search is out of scope.
 
-- Book metadata is mixed between Khmer and English, so a Khmer query often
-  cannot match an English title (and vice versa).
-- Users search by concepts such as subject + grade (for example
-  `គណិតវិទ្យាទី១២` or `Grade 12 Physics`), which appear in different metadata
-  fields and in different formats (Khmer/Arabic numerals, spacing variations).
-- Full-text PDF search is out of scope, so retrieval must work from short,
-  inconsistent metadata records.
-- The project must show evidence of search quality, not just isolated examples.
+**Information needed:** A user with a learning or teaching task (subject,
+grade, or topic) needs a ranked list of relevant books with direct source links.
+
+**Basic search:** Users enter keywords and receive ranked books.
+
+**Advanced search:** Filter by grade, suggest books based on keyword, category,
+view count, and download count, and handle vocabulary mismatch (synonyms,
+spelling variants, and colloquial terms).
 
 ## Solution
 
@@ -55,16 +61,16 @@ We built an end-to-end metadata-based IR system:
 
 ### Methods used
 
-| Stage                       | Method / Technique                                                                                                                                                      |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Data collection             | GraphQL `getAllBooks`, offset pagination, retry with backoff, checkpoint file, raw JSONL                                                                                |
-| Cleaning and transformation | Unicode NFC normalization, whitespace/control-character cleanup, URL normalization and HEAD/GET validation, link recovery candidates, rule/regex-based grade extraction |
-| Text preprocessing          | Khmer NFC normalization, Khmer/Arabic numeral normalization, Khmer word segmentation (`khmer-nltk`), English lowercasing/tokenization, stopword removal                 |
-| Indexing                    | Vocabulary with integer term IDs, TF/DF/CF, inverted index with per-field postings for title, categories, subcategories, tags, and grade; document lengths and per-field lengths                                              |
-| Query processing            | Same preprocessing as documents, preserved original query, optional bilingual expansion                                                                                                                                    |
-| Bilingual expansion         | Curated bidirectional dictionary, weighted expansion (`0.75`), toggleable for experiments; grade markers intentionally excluded                                                                                              |
-| Ranking                     | TF-IDF + cosine similarity (baseline); BM25 with `k1=1.5`, `b=0.75`, and evaluated field weights (title 2.0, categories 1.5, subcategories 1.2, grade 2.5, tags 1.0)                                                        |
-| Evaluation                  | 50 queries (6 categories), frozen pooled judgments (0–2), TF-IDF vs BM25 with/without expansion, expansion weight, field weights, and field-weighted BM25 comparison at K=5 and K=10                                      |
+| Stage                       | Method / Technique                                                                                                                                                                   |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Data collection             | GraphQL `getAllBooks`, offset pagination, retry with backoff, checkpoint file, raw JSONL                                                                                             |
+| Cleaning and transformation | Unicode NFC normalization, whitespace/control-character cleanup, URL normalization and HEAD/GET validation, link recovery candidates, rule/regex-based grade extraction              |
+| Text preprocessing          | Khmer NFC normalization, Khmer/Arabic numeral normalization, Khmer word segmentation (`khmer-nltk`), English lowercasing/tokenization, stopword removal                              |
+| Indexing                    | Vocabulary with integer term IDs, TF/DF/CF, inverted index with per-field postings for title, categories, subcategories, tags, and grade; document lengths and per-field lengths     |
+| Query processing            | Same preprocessing as documents, preserved original query, optional bilingual expansion                                                                                              |
+| Bilingual expansion         | Curated bidirectional dictionary, weighted expansion (`0.75`), toggleable for experiments; grade markers intentionally excluded                                                      |
+| Ranking                     | TF-IDF + cosine similarity (baseline); BM25 with `k1=1.5`, `b=0.75`, and evaluated field weights (title 2.0, categories 1.5, subcategories 1.2, grade 2.5, tags 1.0)                 |
+| Evaluation                  | 50 queries (6 categories), frozen pooled judgments (0–2), TF-IDF vs BM25 with/without expansion, expansion weight, field weights, and field-weighted BM25 comparison at K=5 and K=10 |
 
 ## Results
 
@@ -78,18 +84,18 @@ for an apples-to-apples comparison.
 
 ### K = 10
 
-| Configuration | P@10 | R@10 | F1@10 | MAP@10 | NDCG@10 |
-|---|---:|---:|---:|---:|---:|
-| Historical baseline: BM25 + expansion (old 6,911-book corpus) | 0.7220 | 0.4069 | 0.4288 | 0.3725 | 0.8407 |
-| Current-corpus baseline rerun: BM25 + expansion, `expansion_weight=0.5` | 0.7280 | 0.4242 | 0.4381 | 0.3847 | 0.8466 |
+| Configuration                                                                      |       P@10 |       R@10 |      F1@10 |     MAP@10 |    NDCG@10 |
+| ---------------------------------------------------------------------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
+| Historical baseline: BM25 + expansion (old 6,911-book corpus)                      |     0.7220 |     0.4069 |     0.4288 |     0.3725 |     0.8407 |
+| Current-corpus baseline rerun: BM25 + expansion, `expansion_weight=0.5`            |     0.7280 |     0.4242 |     0.4381 |     0.3847 |     0.8466 |
 | **Improved default: BM25 + grade field + field weights + `expansion_weight=0.75`** | **0.7640** | **0.4509** | **0.4622** | **0.4363** | **0.8935** |
 
 ### K = 5
 
-| Configuration | P@5 | R@5 | F1@5 | MAP@5 | NDCG@5 |
-|---|---:|---:|---:|---:|---:|
-| Historical baseline: BM25 + expansion (old 6,911-book corpus) | 0.7720 | 0.2617 | 0.3096 | 0.2476 | 0.8481 |
-| Current-corpus baseline rerun: BM25 + expansion, `expansion_weight=0.5` | 0.7840 | 0.2732 | 0.3224 | 0.2583 | 0.8540 |
+| Configuration                                                                      |        P@5 |        R@5 |       F1@5 |      MAP@5 |     NDCG@5 |
+| ---------------------------------------------------------------------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
+| Historical baseline: BM25 + expansion (old 6,911-book corpus)                      |     0.7720 |     0.2617 |     0.3096 |     0.2476 |     0.8481 |
+| Current-corpus baseline rerun: BM25 + expansion, `expansion_weight=0.5`            |     0.7840 |     0.2732 |     0.3224 |     0.2583 |     0.8540 |
 | **Improved default: BM25 + grade field + field weights + `expansion_weight=0.75`** | **0.8360** | **0.2991** | **0.3483** | **0.2983** | **0.9146** |
 
 Relative to the current-corpus baseline rerun, the improved default increases
@@ -104,6 +110,12 @@ Full methodology, configuration results, and limitations are in
 The evaluation uses frozen qrels from the original pool; newly retrieved
 unjudged candidates are treated as non-relevant and this limitation is
 documented in the report.
+
+## Demo
+
+![SalaDG Book Search website](public/website.png)
+
+![In-page PDF preview dialog](public/book_preview.png)
 
 ## How to search
 
@@ -197,3 +209,11 @@ utils/         Shared configuration, logging, and reporting helpers
 
 For a detailed walkthrough of every module, data format, and interface, see
 [`doc/CODEBASE.md`](doc/CODEBASE.md).
+
+## Contributor
+
+- [Srey Sitharath](https://github.com/Sitharath-s)
+- [Ty Punleu](https://github.com/PunleuTY)
+- [Phon Seaklang](https://github.com/Seaklang)
+- [Sam Sotheara](https://github.com/Sotheara437)
+- [Song Kimleangchhay](https://github.com/Leangchhay1523)

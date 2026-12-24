@@ -1,28 +1,28 @@
-import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
+import { useEffect } from "react";
+import { createPortal } from "react-dom";
 
 export default function PdfDialog({ book, onClose }) {
   useEffect(() => {
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
 
     const onKeyDown = (event) => {
-      if (event.key === 'Escape') onClose()
-    }
-    window.addEventListener('keydown', onKeyDown)
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
 
     return () => {
-      document.body.style.overflow = previousOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [onClose])
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", onKeyDown);
+    };
+  }, [onClose]);
 
   return createPortal(
     <div
       className="pdf-backdrop"
       role="presentation"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) onClose()
+        if (event.target === event.currentTarget) onClose();
       }}
     >
       <div
@@ -53,5 +53,5 @@ export default function PdfDialog({ book, onClose }) {
       </div>
     </div>,
     document.body,
-  )
+  );
 }

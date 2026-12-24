@@ -107,14 +107,14 @@ Default outputs in `data/index/`:
 
 ### `retrieval/` — ranking and query processing
 
-| File           | Responsibility                                                                                                                                                                                                                                   |
-| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `query.py`     | `process_query` calls `preprocess.preprocess_text` so document and query terms normalize identically; returns `ProcessedQuery(original, tokens)`.                                                                                                |
-| `expansion.py` | `expand_query` uses a curated bidirectional dictionary in `retrieval/bilingual-data/bilingual_dictionary.json` to produce Khmer/English equivalents.                                                                                             |
-| `tfidf.py`     | TF-IDF scoring with `idf = ln(N / df)`, cosine similarity, and optional per-field term weights.                                                                                                                                                  |
-| `bm25.py`      | BM25 scoring with `idf = ln((N - df + 0.5) / (df + 0.5) + 1)`, configurable `k1` and `b`, document length from metadata document stats, and optional field-weighted pseudo-TF.                                                                   |
+| File           | Responsibility                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `query.py`     | `process_query` calls `preprocess.preprocess_text` so document and query terms normalize identically; returns `ProcessedQuery(original, tokens)`.                                                                                                                                                                                                                                                                                    |
+| `expansion.py` | `expand_query` uses a curated bidirectional dictionary in `retrieval/bilingual-data/bilingual_dictionary.json` to produce Khmer/English equivalents.                                                                                                                                                                                                                                                                                 |
+| `tfidf.py`     | TF-IDF scoring with `idf = ln(N / df)`, cosine similarity, and optional per-field term weights.                                                                                                                                                                                                                                                                                                                                      |
+| `bm25.py`      | BM25 scoring with `idf = ln((N - df + 0.5) / (df + 0.5) + 1)`, configurable `k1` and `b`, document length from metadata document stats, and optional field-weighted pseudo-TF.                                                                                                                                                                                                                                                       |
 | `search.py`    | Unified `search(query, index, algorithm, field_weights, expand, expansion_weight, top_k, **algorithm_kwargs)` returning ranked `(book_id, score)` pairs. Expanded terms are scored separately and added with `expansion_weight` (default `0.75`). Defaults apply the evaluated field weights (`title=2.0`, categories `1.5`, subcategories `1.2`, grade `2.5`, tags `1.0`); pass `field_weights={}` for unweighted baseline scoring. |
-| `__init__.py`  | Exports `process_query`, `expand_query`, `tfidf_score`, `bm25_score`, `search`.                                                                                                                                                                  |
+| `__init__.py`  | Exports `process_query`, `expand_query`, `tfidf_score`, `bm25_score`, `search`.                                                                                                                                                                                                                                                                                                                                                      |
 
 ### `scripts/build_sqlite.py` — database build
 
@@ -148,36 +148,44 @@ the index in `data/index/` already exist.
 
 - `src/App.jsx` — search page: search bar, hint queries, subject/language/grade
   sidebar filters, popular/newest browse modes, result cards with cover,
-  title, language, category, grade, views, downloads, PDF links, pagination,
+  title, language, category, grade, views, downloads, PDF buttons, pagination,
   and no-results/error states.
 - `src/BookPage.jsx` — book detail view opened at `#/book/<book_id>` with
   metadata and PDF actions.
+- `src/PdfDialog.jsx` — modal PDF viewer rendered through a portal with an
+  embedded iframe, close button, Escape/backdrop closing, scroll lock, and
+  download link.
 - `src/labels.js` — display labels for languages and grade values.
 - `vite.config.js` — dev server proxies `/api` to `http://localhost:8000`.
 - `src/index.css` — styling.
 
 ### `evaluation/` — evaluation framework and reports
 
-| File                                                                       | Responsibility                                                                                                                                              |
-| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `queries.csv`                                                              | 50 evaluation queries with `query_id`, `query`, `category`, `intent`. Categories: `khmer`, `english`, `kh_to_en`, `en_to_kh`, `subject_grade`, `variation`. |
-| `qrels.csv`                                                                | Human relevance judgments (`query_id`, `book_id`, `relevance` 0–2, `reviewer`, `reason`).                                                                   |
-| `metrics.py`                                                               | `evaluate(ranked, judgments, k, threshold)` returning precision, recall, F1, truncated AP, NDCG, and judged fraction.                                       |
-| `__main__.py`                                                              | CLI with stages `inspect`, `pool`, and `score`; evaluates 8 configurations over K = 5, 10, 20; checks corpus/query/index hashes before scoring.             |
-| `test_metrics.py`                                                          | Unit tests for metric calculations.                                                                                                                         |
-| `diagnose_queries.py`                                                      | Error analysis for selected queries and configurations.                                                                                                     |
-| `report_results.py`                                                        | Builds report tables and charts.                                                                                                                            |
-| `review_tools.py`                                                          | Consolidates distributed reviewer CSVs into `qrels.csv` with validation.                                                                                    |
-| `FINAL_EVALUATION_REPORT.md`, `RESULTS.md`, `README.md`, `REVIEW_GUIDE.md` | Methodology, results, and review workflow documentation.                                                                                                    |
+| File                                                                       | Responsibility                                                                                                                                                                                                                      |
+| -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `queries.csv`                                                              | 50 evaluation queries with `query_id`, `query`, `category`, `intent`. Categories: `khmer`, `english`, `kh_to_en`, `en_to_kh`, `subject_grade`, `variation`.                                                                         |
+| `qrels.csv`                                                                | Human relevance judgments (`query_id`, `book_id`, `relevance` 0–2, `reviewer`, `reason`).                                                                                                                                           |
+| `metrics.py`                                                               | `evaluate(ranked, judgments, k, threshold)` returning precision, recall, F1, truncated AP, NDCG, and judged fraction.                                                                                                               |
+| `__main__.py`                                                              | CLI with stages `inspect`, `pool`, and `score`; pools to depth 20, scores configs at K = 5 and 10, checks corpus/query/index hashes, and supports `--frozen-qrels` for scoring newly retrieved unjudged candidates as non-relevant. |
+| `test_metrics.py`                                                          | Unit tests for metric calculations.                                                                                                                                                                                                 |
+| `diagnose_queries.py`                                                      | Error analysis for selected queries and configurations.                                                                                                                                                                             |
+| `report_results.py`                                                        | Builds report tables and charts.                                                                                                                                                                                                    |
+| `review_tools.py`                                                          | Consolidates distributed reviewer CSVs into `qrels.csv` with validation.                                                                                                                                                            |
+| `FINAL_EVALUATION_REPORT.md`, `RESULTS.md`, `README.md`, `REVIEW_GUIDE.md` | Methodology, results, and review workflow documentation.                                                                                                                                                                            |
 
 Generated outputs (gitignored) go to `data/evaluation/`: `summary.csv`,
 `per_query.csv`, `score_manifest.json`, error-analysis CSV files, and
 `review_required.csv`. Committed reviewer exports are under
 `data/evaluation/reviewer_csv/`.
 
-Evaluated configurations: TF-IDF and BM25 with expansion off/on, weighted
-variants with field weights `{title: 3, category_*: 2, subcategories_*: 1.5,
-tags: 1}`, `bm25_b0`, and `bm25_k1_08`.
+Evaluated configurations: baseline 2x2 TF-IDF/BM25 with expansion off/on,
+exploratory weighted variants, `bm25_b0`, `bm25_k1_08`, `bm25_ew075`,
+`tfidf_improved`, and `bm25_improved`. The improved default uses indexed
+`grade`, field weights `title=2.0`, categories `=1.5`, subcategories `=1.2`,
+`grade=2.5`, `tags=1.0`, and `expansion_weight=0.75`. Primary comparison is the
+current-corpus baseline rerun versus `bm25_improved`; the archived 6,911-book
+baseline is in `evaluation/BASELINE_EVALUATION_REPORT.md` and
+`evaluation/baseline/`, while final artifacts are in `evaluation/improved/`.
 
 ### `utils/` — shared helpers
 
@@ -221,7 +229,7 @@ npm run dev
 ```bash
 python -m unittest evaluation.test_metrics
 PYTHONHASHSEED=0 python -m evaluation inspect
-PYTHONHASHSEED=0 python -m evaluation score
+PYTHONHASHSEED=0 python -m evaluation score --frozen-qrels
 ```
 
 Note: `data/` and any directory named `tests/` are currently ignored by

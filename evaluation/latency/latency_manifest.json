@@ -1,0 +1,183 @@
+{
+  "started_utc": "2026-12-24T14:41:32.752944+00:00",
+  "finished_utc": "2026-12-24T14:47:16.969591+00:00",
+  "git_commit": "5e967c7867e274f4512f1678aaaa5254cde7700d",
+  "git_status": "?? evaluation/benchmark_latency.py\n?? evaluation/queries.backup.csv\n?? evaluation/test_search_time.py",
+  "python": "3.12.10 (tags/v3.12.10:0cc8128, Apr  8 2025, 12:21:36) [MSC v.1943 64 bit (AMD64)]",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "processor": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "logical_cpus": 12,
+  "pythonhashseed": "42",
+  "index_dir": "data\\index_latency",
+  "index": {
+    "document_stats.json": "93345d634ede095abf233094f2a60098c28e44c082d0f7d855b2d35d9e55abb2",
+    "inverted_index.json": "1a6a2bcee6dbca3aebe39e02dbd6fc59e23c8da818682e4e993bbf0c338a66d2",
+    "vocabulary.json": "7594b135558a38594a123cc1aacb684336097cde5c8578961a5a3922f7c3b752"
+  },
+  "documents": 6911,
+  "query_file": "evaluation\\queries.csv",
+  "queries": "3084a1358c40ecbd75bc843d2826f36402a7e77750155fdee8e69f59c2a347f2",
+  "query_count": 50,
+  "configs": [
+    [
+      "tfidf_False",
+      "tfidf",
+      false,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "tfidf_True",
+      "tfidf",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_False",
+      "bm25",
+      false,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_True",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "tfidf_weighted",
+      "tfidf",
+      true,
+      {
+        "field_weights": {
+          "title": 3,
+          "category_title_kh": 2,
+          "category_title_en": 2,
+          "subcategories_kh": 1.5,
+          "subcategories_en": 1.5,
+          "tags": 1
+        },
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_weighted",
+      "bm25",
+      true,
+      {
+        "field_weights": {
+          "title": 3,
+          "category_title_kh": 2,
+          "category_title_en": 2,
+          "subcategories_kh": 1.5,
+          "subcategories_en": 1.5,
+          "tags": 1
+        },
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_b0",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5,
+        "b": 0
+      }
+    ],
+    [
+      "bm25_k1_08",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5,
+        "k1": 0.8
+      }
+    ],
+    [
+      "bm25_ew075",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.75
+      }
+    ],
+    [
+      "tfidf_improved",
+      "tfidf",
+      true,
+      {
+        "field_weights": {
+          "title": 2.0,
+          "category_title_kh": 1.5,
+          "category_title_en": 1.5,
+          "subcategories_kh": 1.2,
+          "subcategories_en": 1.2,
+          "tags": 1.0,
+          "grade": 2.5
+        },
+        "expansion_weight": 0.75
+      }
+    ],
+    [
+      "bm25_improved",
+      "bm25",
+      true,
+      {
+        "field_weights": {
+          "title": 2.0,
+          "category_title_kh": 1.5,
+          "category_title_en": 1.5,
+          "subcategories_kh": 1.2,
+          "subcategories_en": 1.2,
+          "tags": 1.0,
+          "grade": 2.5
+        },
+        "expansion_weight": 0.75
+      }
+    ]
+  ],
+  "code_hashes": {
+    "D:\\Year 4 Term 1\\IR\\Project\\SalaDG_Book_Search\\evaluation\\benchmark_latency.py": "2364416cc1fdf6ae10c69a8b03cb498094de4d7d19d651a45c5a57e2ebc65c8b",
+    "evaluation\\__main__.py": "121090090e6a93adcc7267a636dda3f183ba654341e048b030fb3d11fe85be85",
+    "preprocess\\__init__.py": "9e1de9e669062a8fea59d38830126cf429cf2cfe645f59f2f0421aab47a0286f",
+    "preprocess\\__main__.py": "6d1a628a3acbf457c71770f77ce9df942a7350bdc0db677323ab2f11ef9e7f7d",
+    "preprocess\\integration.py": "783697cdf852bcdcec4d72a74ab5df8d64f747dfd9709257489ad927352cb4de",
+    "preprocess\\inverted_index.py": "e6f527a1e492e532d26dda11d1082f2edf750cdf744ba657d47816c902ce067b",
+    "preprocess\\normalize.py": "e84cfbf6b6914f46f29bd13c8fe2ebab7fcf8f1629530a6fad3e6484d17b1d66",
+    "preprocess\\preprocess.py": "422abebbd3513787ebde53ef614cc7eeab932e4e9a835acc82dbfbbdc247b362",
+    "preprocess\\stopwords.py": "a439e44185ba7cb5bb548b680765d0b59ef3aa7e8ee3bdd9e9485cd9d85eb2cb",
+    "preprocess\\tokenize.py": "23e44dadc719f52aab6f30425da3d6601c00298cc8652c506092b405d3ad219c",
+    "preprocess\\vocabulary.py": "8e4b9101fab97ccad0f2bfd1aec9fd2d15b546ea394efd64e1379bb5e3445679",
+    "retrieval\\__init__.py": "466766ee3294bdecdee8d0815658ca47206930eece87c3409fc8941256131ae6",
+    "retrieval\\bilingual-data\\bilingual_dictionary.json": "f5f303e20506130f30256d4cf88c94ff28db56b8977876f87c4049e66482976d",
+    "retrieval\\bm25.py": "68eb72b5660b4a417308b6ef3dbf58448e4222cdef1d843e914f8f50a2133095",
+    "retrieval\\expansion.py": "01b50179e5db907296cbec0775b53376e8beca5915045ad72cc59a84cc0634ee",
+    "retrieval\\query.py": "0e3f49b1449606bd16956be878ffb25e1283ab75b4ef25f5da57fd9fff705e69",
+    "retrieval\\search.py": "2893961117defcd5345f61b6622fc8abb879ffceb29116a0e633f1f668935419",
+    "retrieval\\tfidf.py": "d1ad589ce424b5a6331f24ef777c9087d7d09dc5ba6fd501454339620e962e6a",
+    "uv.lock": "4a8b9ea5f31b35e1ea901949de626a1f6ab13677f5b93e0d2931061a76736bb3"
+  },
+  "top_k": 10,
+  "repetitions": 10,
+  "seed": 42,
+  "warmup_searches": 550,
+  "measured_searches": 5500,
+  "p95_method": "nearest rank ceil(0.95*n)",
+  "timing": "perf_counter_ns around search only; sequential warm-index calls",
+  "ranking_changes": 0
+}

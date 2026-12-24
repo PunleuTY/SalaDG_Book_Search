@@ -1,0 +1,146 @@
+{
+  "corpus": "58430466cf6fbb7367c2a31e18663c39ba618ee3fa11635cdffcaa184b05d749",
+  "queries": "3084a1358c40ecbd75bc843d2826f36402a7e77750155fdee8e69f59c2a347f2",
+  "index": {
+    "document_stats.json": "a2dc24c8d0da53063e7c95ab00874705f4555eb794b940ef6d8f721d3352cb2d",
+    "inverted_index.json": "280c7bd2309dc4405977aafc98b17c9baaff24a112093ea533b10e05d8c73db1",
+    "vocabulary.json": "2ff840ac6cf1bca8db896735d0806cde9d80aa4640db8523694d5a8bc39f8ae5"
+  },
+  "configs": [
+    [
+      "tfidf_False",
+      "tfidf",
+      false,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "tfidf_True",
+      "tfidf",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_False",
+      "bm25",
+      false,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_True",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "tfidf_weighted",
+      "tfidf",
+      true,
+      {
+        "field_weights": {
+          "title": 3,
+          "category_title_kh": 2,
+          "category_title_en": 2,
+          "subcategories_kh": 1.5,
+          "subcategories_en": 1.5,
+          "tags": 1
+        },
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_weighted",
+      "bm25",
+      true,
+      {
+        "field_weights": {
+          "title": 3,
+          "category_title_kh": 2,
+          "category_title_en": 2,
+          "subcategories_kh": 1.5,
+          "subcategories_en": 1.5,
+          "tags": 1
+        },
+        "expansion_weight": 0.5
+      }
+    ],
+    [
+      "bm25_b0",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5,
+        "b": 0
+      }
+    ],
+    [
+      "bm25_k1_08",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.5,
+        "k1": 0.8
+      }
+    ],
+    [
+      "bm25_ew075",
+      "bm25",
+      true,
+      {
+        "field_weights": {},
+        "expansion_weight": 0.75
+      }
+    ],
+    [
+      "tfidf_improved",
+      "tfidf",
+      true,
+      {
+        "field_weights": {
+          "title": 2.0,
+          "category_title_kh": 1.5,
+          "category_title_en": 1.5,
+          "subcategories_kh": 1.2,
+          "subcategories_en": 1.2,
+          "tags": 1.0,
+          "grade": 2.5
+        },
+        "expansion_weight": 0.75
+      }
+    ],
+    [
+      "bm25_improved",
+      "bm25",
+      true,
+      {
+        "field_weights": {
+          "title": 2.0,
+          "category_title_kh": 1.5,
+          "category_title_en": 1.5,
+          "subcategories_kh": 1.2,
+          "subcategories_en": 1.2,
+          "tags": 1.0,
+          "grade": 2.5
+        },
+        "expansion_weight": 0.75
+      }
+    ]
+  ],
+  "pool_depth": 20,
+  "pythonhashseed": "0",
+  "threshold": 2,
+  "qrels": "57f5f722878bffb29aaf8728d5fab6775b0808dc822fe72845c967ef97beba5d"
+}

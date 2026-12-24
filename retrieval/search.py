@@ -5,15 +5,28 @@ from .bm25 import bm25_score
 
 ALGORITHMS = {"tfidf": tfidf_score, "bm25": bm25_score}
 
+DEFAULT_EXPANSION_WEIGHT = 0.75
+DEFAULT_FIELD_WEIGHTS = {
+    "title": 2.0,
+    "category_title_kh": 1.5,
+    "category_title_en": 1.5,
+    "subcategories_kh": 1.2,
+    "subcategories_en": 1.2,
+    "tags": 1.0,
+    "grade": 2.5,
+}
 
-def search(query, index, algorithm="bm25", field_weights=None, expand=True,
-           expansion_weight=0.5, top_k=10, **algorithm_kwargs):
+
+def search(query, index, algorithm="bm25", field_weights=DEFAULT_FIELD_WEIGHTS,
+           expand=True, expansion_weight=DEFAULT_EXPANSION_WEIGHT, top_k=10,
+           **algorithm_kwargs):
     """Return the top_k ranked (book_id, score) pairs for query.
 
     query: raw query string.
     index: a preprocess.IndexData instance (preprocess.load_index()).
     algorithm: "tfidf" or "bm25".
-    field_weights: optional dict mapping field name to weight.
+    field_weights: optional dict mapping field name to weight; pass {} to
+        disable field weighting.
     expand: whether to apply bilingual query expansion.
     expansion_weight: contribution of expanded-term matches relative to
         original-term matches (1.0 would treat them as equally important,

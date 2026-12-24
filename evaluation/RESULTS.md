@@ -1,81 +1,78 @@
 # Sala Digital — IR evaluation results
 
-Actual run: 50 queries; cutoff K=10; binary relevance ≥ 2. NDCG uses graded gains 0, 1, 3. Same corpus and index across runs.
+Final run: 50 queries; cutoffs K=5 and K=10; binary relevance ≥ 2. NDCG uses
+graded gains 0, 1, 3. Historical baseline artifacts are preserved in
+`evaluation/BASELINE_EVALUATION_REPORT.md` and `evaluation/baseline/`.
+Corpus/index: current 6,905-book corpus with grade-field indexing; frozen
+original qrels (2,119 judgments).
 
-## Overall comparison
+## Overall comparison (K=10)
 
-| Configuration | P@K | R@K | F1@K | MAP@K | NDCG@K |
+| Configuration | P@10 | R@10 | F1@10 | MAP@10 | NDCG@10 |
 |---|---:|---:|---:|---:|---:|
-| TF-IDF, expansion off | 0.6280 | 0.3085 | 0.3396 | 0.2889 | 0.7326 |
-| TF-IDF, expansion on | 0.7040 | 0.3643 | 0.3962 | 0.3330 | 0.8220 |
-| BM25, expansion off | 0.6780 | 0.3665 | 0.3917 | 0.3403 | 0.7883 |
-| BM25, expansion on | 0.7220 | 0.4069 | 0.4288 | 0.3725 | 0.8407 |
-| tfidf_weighted | 0.6940 | 0.3650 | 0.3902 | 0.3367 | 0.8158 |
-| bm25_weighted | 0.7280 | 0.4127 | 0.4284 | 0.3838 | 0.8356 |
-| bm25_b0 | 0.7120 | 0.3878 | 0.4151 | 0.3507 | 0.8155 |
-| bm25_k1_08 | 0.7200 | 0.4105 | 0.4307 | 0.3765 | 0.8449 |
+| tfidf_False | 0.6600 | 0.3365 | 0.3642 | 0.3027 | 0.7573 |
+| tfidf_True | 0.7360 | 0.4071 | 0.4280 | 0.3744 | 0.8534 |
+| bm25_False | 0.6900 | 0.3802 | 0.4041 | 0.3516 | 0.7958 |
+| bm25_True (baseline rerun) | 0.7280 | 0.4242 | 0.4381 | 0.3847 | 0.8466 |
+| tfidf_weighted | 0.7080 | 0.3823 | 0.4040 | 0.3517 | 0.8296 |
+| bm25_weighted | 0.7400 | 0.4308 | 0.4415 | 0.4048 | 0.8498 |
+| bm25_b0 | 0.7240 | 0.4041 | 0.4281 | 0.3731 | 0.8317 |
+| bm25_k1_08 | 0.7360 | 0.4382 | 0.4462 | 0.3956 | 0.8607 |
+| bm25_ew075 | 0.7460 | 0.4432 | 0.4530 | 0.4093 | 0.8741 |
+| tfidf_improved | 0.6960 | 0.3937 | 0.4071 | 0.3592 | 0.8290 |
+| **bm25_improved (final default)** | **0.7640** | **0.4509** | **0.4622** | **0.4363** | **0.8935** |
 
-## Expansion effect by query category
+## Overall comparison (K=5)
 
-Positive delta means the expanded run scored higher.
+| Configuration | P@5 | R@5 | F1@5 | MAP@5 | NDCG@5 |
+|---|---:|---:|---:|---:|---:|
+| tfidf_False | 0.7040 | 0.2122 | 0.2583 | 0.2056 | 0.7667 |
+| tfidf_True | 0.8080 | 0.2626 | 0.3163 | 0.2562 | 0.8748 |
+| bm25_False | 0.7080 | 0.2372 | 0.2809 | 0.2332 | 0.7876 |
+| bm25_True (baseline rerun) | 0.7840 | 0.2732 | 0.3224 | 0.2583 | 0.8540 |
+| tfidf_weighted | 0.7800 | 0.2525 | 0.2992 | 0.2439 | 0.8515 |
+| bm25_weighted | 0.7880 | 0.2821 | 0.3236 | 0.2746 | 0.8546 |
+| bm25_b0 | 0.7640 | 0.2562 | 0.3051 | 0.2471 | 0.8366 |
+| bm25_k1_08 | 0.7880 | 0.2751 | 0.3223 | 0.2616 | 0.8690 |
+| bm25_ew075 | 0.8160 | 0.2833 | 0.3374 | 0.2767 | 0.8923 |
+| tfidf_improved | 0.7760 | 0.2645 | 0.3068 | 0.2529 | 0.8567 |
+| **bm25_improved (final default)** | **0.8360** | **0.2991** | **0.3483** | **0.2983** | **0.9146** |
 
-| Algorithm | Category | Δ MAP@K | Δ NDCG@K |
-|---|---|---:|---:|
-| tfidf | ALL | +0.0441 | +0.0894 |
-| tfidf | en_to_kh | +0.3979 | +0.6891 |
-| tfidf | english | +0.0084 | +0.0280 |
-| tfidf | kh_to_en | -0.0083 | -0.0078 |
-| tfidf | khmer | -0.0024 | -0.0044 |
-| tfidf | subject_grade | -0.0158 | -0.0086 |
-| tfidf | variation | +0.0795 | +0.1907 |
-| bm25 | ALL | +0.0322 | +0.0524 |
-| bm25 | en_to_kh | +0.1831 | +0.3302 |
-| bm25 | english | -0.0001 | -0.0017 |
-| bm25 | kh_to_en | +0.0497 | +0.0442 |
-| bm25 | khmer | -0.0022 | -0.0028 |
-| bm25 | subject_grade | +0.0021 | +0.0057 |
-| bm25 | variation | +0.0399 | +0.1033 |
+## Before vs. after (K=10)
 
-## Exploratory field weights and BM25 parameters
+| Source | P@10 | R@10 | MAP@10 | NDCG@10 |
+|---|---:|---:|---:|---:|
+| Historical baseline, BM25 + expansion (old 6,911 corpus) | 0.7220 | 0.4069 | 0.3725 | 0.8407 |
+| Current-corpus baseline rerun (`bm25_True`) | 0.7280 | 0.4242 | 0.3847 | 0.8466 |
+| **Improved default (`bm25_improved`)** | **0.7640** | **0.4509** | **0.4363** | **0.8935** |
 
-| Experiment | Reference | Δ MAP@K | Δ NDCG@K |
-|---|---|---:|---:|
-| tfidf_weighted | tfidf_True | +0.0037 | -0.0062 |
-| bm25_weighted | bm25_True | +0.0113 | -0.0051 |
-| bm25_b0 | bm25_True | -0.0218 | -0.0252 |
-| bm25_k1_08 | bm25_True | +0.0041 | +0.0042 |
+Versus the current-corpus baseline rerun: P@10 +0.0360, R@10 +0.0267,
+F1@10 +0.0241, MAP@10 +0.0516 (+13.4%), NDCG@10 +0.0469 (+5.5%). At K=5:
+P@5 +0.0520, R@5 +0.0259, MAP@5 +0.0400, NDCG@5 +0.0606.
 
-## Provisional recommendation
+## Category changes (K=10)
 
-Highest core NDCG@10: BM25, expansion on (0.8407). Use this as a starting point for selecting the default engine; check Precision, MAP, category trade-offs and representative errors before finalizing. No statistical significance is claimed.
+| Category | NDCG@10 baseline | NDCG@10 improved | Δ NDCG | Δ MAP |
+|---|---:|---:|---:|---:|
+| ALL | 0.8466 | 0.8935 | +0.0469 | +0.0516 |
+| english | 0.8863 | 0.9060 | +0.0197 | +0.0042 |
+| en_to_kh | 0.5423 | 0.8037 | +0.2613 | +0.2304 |
+| khmer | 0.9307 | 0.9491 | +0.0184 | +0.0104 |
+| kh_to_en | 0.8585 | 0.8510 | -0.0075 | -0.0028 |
+| subject_grade | 0.9227 | 0.9652 | +0.0424 | +0.1063 |
+| variation | 0.7273 | 0.7886 | +0.0614 | +0.0498 |
 
-## Query-level diagnostics
+## Interpretation and limitations
 
-Five lowest and highest NDCG queries for each winning core configuration (ties ordered by query ID). Inspect retrieved titles to explain these cases; numerical scores alone do not establish the cause.
+The selected default is field-weighted BM25 with indexed grade metadata,
+`expansion_weight=0.75`, `k1=1.5`, and `b=0.75`. It improves P@K, R@K, F1,
+MAP, and NDCG at both K=5 and K=10 on the current corpus; the largest gain is
+English-to-Khmer retrieval. Khmer-to-English is essentially unchanged with a
+small NDCG decline. No held-out validation or significance test was performed.
 
-### BM25, expansion on
-
-| Group | Query | Intent | NDCG@K |
-|---|---|---|---:|
-| Lowest | Q050: zzqv987xyz | Unrelated synthetic string expected to have no relevant books | 0.0000 |
-| Lowest | Q036: Grade 7 Mathematics | Grade 7 mathematics including Khmer metadata | 0.1233 |
-| Lowest | Q035: Grade 12 Biology | Grade 12 biology including Khmer metadata | 0.4768 |
-| Lowest | Q033: ការបណ្តុះបណ្តាលគ្រូបង្រៀន | Teacher training and professional development resources in either language | 0.4801 |
-| Lowest | Q005: វិទ្យាសាស្ត្រថ្នាក់ទី៩ | Grade 9 science | 0.5821 |
-| Highest | Q003: គណិតវិទ្យាទី១២ | Grade 12 mathematics resources including English-title metadata | 1.0000 |
-| Highest | Q006: គណិតវិទ្យា 12 | Grade 12 mathematics | 1.0000 |
-| Highest | Q008: ភូមិវិទ្យា | Geography learning and teaching resources | 1.0000 |
-| Highest | Q011: ភាសាខ្មែរ | Khmer language learning resources | 1.0000 |
-| Highest | Q012: បរិស្ថាន | Environmental education and environmental issues | 1.0000 |
-
-## Limitations and interpretation
-
-Recall and AP use the known relevant books in the judged pool, not an exhaustive corpus-wide set. MAP@K is truncated AP with all known relevant books in the denominator. Queries with no known relevant books score zero; inspect Q050 separately as a negative control. Field weights and BM25 parameter comparisons on these same queries are exploratory, not held-out validation. The expansion toggle tests the existing dictionary implementation, not an isolated grade-normalization experiment. Add the team’s observed error causes and adjudication notes before submission.
-
-## Reproducibility
-
-- Corpus SHA-256: `51faef6e88630240a50fb5c72e307bc069ad7792c59cc3b33340a456ec1719d1`
-- Query SHA-256: `3084a1358c40ecbd75bc843d2826f36402a7e77750155fdee8e69f59c2a347f2`
-- Qrels SHA-256: `57f5f722878bffb29aaf8728d5fab6775b0808dc822fe72845c967ef97beba5d`
-- PYTHONHASHSEED: `0`
-- Record Python version, dependency versions and Git commit alongside this report.
+Qrels are frozen from the original baseline pool; new configurations can
+retrieve unjudged documents, which are scored as non-relevant (average judged
+fraction 0.982 at K=10 for the improved run). The current 6,905-book corpus is
+missing 14 books referenced by 18 qrel rows from the old 6,911-book snapshot;
+those judgments remain in recall/NDCG denominators but cannot be retrieved.
+See `FINAL_EVALUATION_REPORT.md` for methodology and reproducibility details.

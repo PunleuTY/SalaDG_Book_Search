@@ -79,7 +79,9 @@ Outputs:
 
 Searchable fields (`FIELDS` in `preprocess/preprocess.py`): `title`,
 `category_title_kh`, `category_title_en`, `subcategories_kh`,
-`subcategories_en`, `tags`.
+`subcategories_en`, `tags`, and `grade`. The literal grade value `unknown` is
+skipped during indexing; multi-grade values such as `7 | 8 | 9` are tokenized
+into their individual grade numbers.
 
 | File                | Responsibility                                                                                                                                                                                         |
 | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -111,7 +113,7 @@ Default outputs in `data/index/`:
 | `expansion.py` | `expand_query` uses a curated bidirectional dictionary in `retrieval/bilingual-data/bilingual_dictionary.json` to produce Khmer/English equivalents.                                                                                             |
 | `tfidf.py`     | TF-IDF scoring with `idf = ln(N / df)`, cosine similarity, and optional per-field term weights.                                                                                                                                                  |
 | `bm25.py`      | BM25 scoring with `idf = ln((N - df + 0.5) / (df + 0.5) + 1)`, configurable `k1` and `b`, document length from metadata document stats, and optional field-weighted pseudo-TF.                                                                   |
-| `search.py`    | Unified `search(query, index, algorithm, field_weights, expand, expansion_weight, top_k, **algorithm_kwargs)` returning ranked `(book_id, score)` pairs. Expanded terms are scored separately and added with `expansion_weight` (default `0.5`). |
+| `search.py`    | Unified `search(query, index, algorithm, field_weights, expand, expansion_weight, top_k, **algorithm_kwargs)` returning ranked `(book_id, score)` pairs. Expanded terms are scored separately and added with `expansion_weight` (default `0.75`). Defaults apply the evaluated field weights (`title=2.0`, categories `1.5`, subcategories `1.2`, grade `2.5`, tags `1.0`); pass `field_weights={}` for unweighted baseline scoring. |
 | `__init__.py`  | Exports `process_query`, `expand_query`, `tfidf_score`, `bm25_score`, `search`.                                                                                                                                                                  |
 
 ### `scripts/build_sqlite.py` — database build

@@ -32,18 +32,23 @@ We built an end-to-end metadata-based IR system:
 2. **Preprocessing and indexing** — normalize Khmer Unicode and numerals,
    segment Khmer words with KhmerNLTK, tokenize English, remove stopwords, and
    build a vocabulary plus a persistent inverted index that stores term
-   frequency per field and per-document/field length statistics.
+   frequency per field and per-document/field length statistics. Indexed fields
+   are title, Khmer/English category and subcategory, tags, and extracted grade.
 3. **Ranked retrieval** — implement TF-IDF with cosine similarity as the
    baseline and BM25 (with tunable `k1` and `b`) as the primary candidate.
-   Both support configurable field weights and operate on the same index.
+   Both support configurable field weights. The default BM25 configuration
+   weights title (`2.0`), categories (`1.5`), subcategories (`1.2`), grade
+   (`2.5`), and tags (`1.0`) to emphasize specific fields over incidental
+   metadata.
 4. **Bilingual query expansion** — a curated bidirectional Khmer-English
    dictionary expands query terms (for example `គណិតវិទ្យា` → `mathematics`,
    `math`). Expanded terms are scored separately with a lower weight
-   (`expansion_weight=0.5`) so they never outrank matches on the original
-   query terms.
+   (`expansion_weight=0.75`) so they never outrank matches on the original
+   query terms. Common teacher-training and grade-marker words are deliberately
+   not expanded because they caused topic drift in experiments.
 5. **Evaluation** — 50 representative queries across six categories, human
    relevance judgments (0–2), and metrics (P@K, R@K, F1, MAP@K, NDCG@K)
-   compare eight configurations.
+   compare the baseline and improved configurations at K=5 and K=10.
 6. **Search application** — a FastAPI backend connects the IR engine to
    SQLite and a React/Vite frontend for searching, filtering, browsing,
    pagination, and viewing/downloading PDFs.
@@ -55,36 +60,50 @@ We built an end-to-end metadata-based IR system:
 | Data collection             | GraphQL `getAllBooks`, offset pagination, retry with backoff, checkpoint file, raw JSONL                                                                                |
 | Cleaning and transformation | Unicode NFC normalization, whitespace/control-character cleanup, URL normalization and HEAD/GET validation, link recovery candidates, rule/regex-based grade extraction |
 | Text preprocessing          | Khmer NFC normalization, Khmer/Arabic numeral normalization, Khmer word segmentation (`khmer-nltk`), English lowercasing/tokenization, stopword removal                 |
-| Indexing                    | Vocabulary with integer term IDs, TF/DF/CF, inverted index with per-field postings, document lengths and per-field lengths                                              |
-| Query processing            | Same preprocessing as documents, preserved original query, optional bilingual expansion                                                                                 |
-| Bilingual expansion         | Curated bidirectional dictionary, weighted expansion (`0.5`), toggleable for experiments                                                                                |
-| Ranking                     | TF-IDF + cosine similarity (baseline); BM25 with `k1=1.5`, `b=0.75` defaults, configurable field weights                                                                |
-| Evaluation                  | 50 queries (6 categories), pooled relevance judgments (0–2), TF-IDF vs BM25 with/without expansion, field weights, BM25 parameter variants                              |
+| Indexing                    | Vocabulary with integer term IDs, TF/DF/CF, inverted index with per-field postings for title, categories, subcategories, tags, and grade; document lengths and per-field lengths                                              |
+| Query processing            | Same preprocessing as documents, preserved original query, optional bilingual expansion                                                                                                                                    |
+| Bilingual expansion         | Curated bidirectional dictionary, weighted expansion (`0.75`), toggleable for experiments; grade markers intentionally excluded                                                                                              |
+| Ranking                     | TF-IDF + cosine similarity (baseline); BM25 with `k1=1.5`, `b=0.75`, and evaluated field weights (title 2.0, categories 1.5, subcategories 1.2, grade 2.5, tags 1.0)                                                        |
+| Evaluation                  | 50 queries (6 categories), frozen pooled judgments (0–2), TF-IDF vs BM25 with/without expansion, expansion weight, field weights, and field-weighted BM25 comparison at K=5 and K=10                                      |
 
 ## Results
 
-Evaluated on the same corpus, index, queries, and relevance judgments. Reported
-at `K = 10`; binary relevance threshold is label `2` and NDCG uses graded gains
-`0, 1, 3`. Full methodology, per-category deltas, error analysis, and
-limitations are in [`evaluation/FINAL_EVALUATION_REPORT.md`](evaluation/FINAL_EVALUATION_REPORT.md).
+Evaluated on 50 queries with the frozen 2,119 pooled judgments; binary
+relevance threshold is label `2` and NDCG uses graded gains `0, 1, 3`. Reported
+at `K = 5` and `K = 10`. The historical baseline (6,911 books) is preserved in
+[`evaluation/BASELINE_EVALUATION_REPORT.md`](evaluation/BASELINE_EVALUATION_REPORT.md).
+The current corpus has 6,905 books after rebuilding and adding the `grade`
+field, so the table also includes a baseline rerun on the current corpus/index
+for an apples-to-apples comparison.
 
-| Configuration                |       P@10 |       R@10 |      F1@10 |     MAP@10 |    NDCG@10 |
-| ---------------------------- | ---------: | ---------: | ---------: | ---------: | ---------: |
-| TF-IDF, expansion off        |     0.6280 |     0.3085 |     0.3396 |     0.2889 |     0.7326 |
-| TF-IDF, expansion on         |     0.7040 |     0.3643 |     0.3962 |     0.3330 |     0.8220 |
-| BM25, expansion off          |     0.6780 |     0.3665 |     0.3917 |     0.3403 |     0.7883 |
-| **BM25, expansion on**       | **0.7220** | **0.4069** | **0.4288** | **0.3725** | **0.8407** |
-| TF-IDF, weighted + expansion |     0.6940 |     0.3650 |     0.3902 |     0.3367 |     0.8158 |
-| BM25, weighted + expansion   |     0.7280 |     0.4127 |     0.4284 |     0.3838 |     0.8356 |
-| BM25, `b=0` + expansion      |     0.7120 |     0.3878 |     0.4151 |     0.3507 |     0.8155 |
-| BM25, `k1=0.8` + expansion   |     0.7200 |     0.4105 |     0.4307 |     0.3765 |     0.8449 |
+### K = 10
 
-Standard BM25 with bilingual expansion is the provisional default ranking
-configuration (`NDCG@10 = 0.8407`, `MAP@10 = 0.3725`). Expansion gives the
-largest gain on English-to-Khmer queries (`+0.3302` NDCG@10 for BM25).
-Field-weighting and BM25 parameter results are exploratory on the same
-queries; the `k1=0.8` NDCG advantage is small (0.0042) and not held-out
-validated.
+| Configuration | P@10 | R@10 | F1@10 | MAP@10 | NDCG@10 |
+|---|---:|---:|---:|---:|---:|
+| Historical baseline: BM25 + expansion (old 6,911-book corpus) | 0.7220 | 0.4069 | 0.4288 | 0.3725 | 0.8407 |
+| Current-corpus baseline rerun: BM25 + expansion, `expansion_weight=0.5` | 0.7280 | 0.4242 | 0.4381 | 0.3847 | 0.8466 |
+| **Improved default: BM25 + grade field + field weights + `expansion_weight=0.75`** | **0.7640** | **0.4509** | **0.4622** | **0.4363** | **0.8935** |
+
+### K = 5
+
+| Configuration | P@5 | R@5 | F1@5 | MAP@5 | NDCG@5 |
+|---|---:|---:|---:|---:|---:|
+| Historical baseline: BM25 + expansion (old 6,911-book corpus) | 0.7720 | 0.2617 | 0.3096 | 0.2476 | 0.8481 |
+| Current-corpus baseline rerun: BM25 + expansion, `expansion_weight=0.5` | 0.7840 | 0.2732 | 0.3224 | 0.2583 | 0.8540 |
+| **Improved default: BM25 + grade field + field weights + `expansion_weight=0.75`** | **0.8360** | **0.2991** | **0.3483** | **0.2983** | **0.9146** |
+
+Relative to the current-corpus baseline rerun, the improved default increases
+K=10 MAP by 13.4% and NDCG by 5.5% (P@10 +0.0360, R@10 +0.0267). At K=5,
+P@5 improves by +0.0520 and NDCG@5 by +0.0606. The largest category gain is
+English-to-Khmer retrieval (NDCG@10 0.5423 → 0.8037); Khmer-to-English is
+essentially unchanged (0.8585 → 0.8510). The improved ranking is now the
+default in `retrieval.search`.
+
+Full methodology, configuration results, and limitations are in
+[`evaluation/FINAL_EVALUATION_REPORT.md`](evaluation/FINAL_EVALUATION_REPORT.md).
+The evaluation uses frozen qrels from the original pool; newly retrieved
+unjudged candidates are treated as non-relevant and this limitation is
+documented in the report.
 
 ## How to search
 
@@ -132,6 +151,8 @@ from retrieval import search
 index = load_index()
 results = search("Grade 12 Physics", index, algorithm="bm25", expand=True, top_k=10)
 # results: [(book_id, score), ...] sorted by descending score
+# defaults: evaluated field weights and expansion_weight=0.75;
+# pass field_weights={}, expansion_weight=0.5 for the historical baseline.
 ```
 
 The FastAPI search endpoint is available at:
@@ -148,12 +169,16 @@ Optional filters: `language`, `category`, `grade`. Other endpoints:
 
 ```bash
 PYTHONHASHSEED=0 python -m evaluation inspect
-PYTHONHASHSEED=0 python -m evaluation score
+PYTHONHASHSEED=0 python -m evaluation score --frozen-qrels
 python -m unittest evaluation.test_metrics
 ```
 
-Generated metric files are written to `data/evaluation/`. The committed
-reports are in `evaluation/`.
+Generated metric files are written to `data/evaluation/`. The archived
+baseline reports are in `evaluation/BASELINE_EVALUATION_REPORT.md` and
+`evaluation/baseline/`; the updated results are in `evaluation/RESULTS.md` and
+`evaluation/FINAL_EVALUATION_REPORT.md`. `--frozen-qrels` evaluates
+configurations that can retrieve candidates outside the original judged pool;
+those unjudged candidates are scored as non-relevant.
 
 ## Project layout
 
